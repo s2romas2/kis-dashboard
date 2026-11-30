@@ -259,6 +259,17 @@ footer li{margin-bottom:5px}
 .svglink:hover text{fill:var(--wl)!important;text-decoration:underline}
 .ci .cn .colink,.idx .colink{border-bottom-style:dashed}
 
+/* ── 리포트 목록 ── */
+.rlist{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ri{background:var(--surf);padding:14px 16px;min-width:0}
+.ri .rt{font-family:var(--f-dis);font-weight:600;font-size:15px;line-height:1.45;color:var(--ink)}
+.ri .rt a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line2)}
+.ri .rt a:hover{color:var(--wl);border-bottom-color:var(--wl)}
+.ri .rm{font-family:var(--f-mn);font-size:11.5px;color:var(--ink3);margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.ri .rw{font-size:13.5px;color:var(--ink2);margin-top:8px;line-height:1.7;max-width:46em}
+.ri.tp-무선{border-left:3px solid var(--wl)} .ri.tp-유선{border-left:3px solid var(--wd)}
+.ri.tp-위성{border-left:3px solid var(--st)} .ri.tp-서비스{border-left:3px solid var(--cz)}
+
 @media (max-width:640px){
   body{font-size:15.5px}
   .sh{gap:10px} .sh .num{padding-top:7px;font-size:11.5px}
@@ -301,7 +312,8 @@ footer li{margin-bottom:5px}
   <a href="#c10"><span class="n">10</span><span class="t">5G에서 6G로</span></a>
   <a href="#c11"><span class="n">11</span><span class="t">스타링크 밸류체인</span></a>
   <a href="#c12"><span class="n">12</span><span class="t">피지컬 AI 통신 수요</span></a>
-  <a href="#c13"><span class="n">13</span><span class="t">용어 사전</span></a>
+  <a href="#c13"><span class="n">13</span><span class="t">리포트 — 5G→6G</span></a>
+  <a href="#c14"><span class="n">14</span><span class="t">용어 사전</span></a>
 </nav>
 
 <section id="c1">
@@ -1689,7 +1701,32 @@ SpaceX가 <b>발사체·위성·단말·서비스를 전부 직접</b> 합니다
 </section>
 
 <section id="c13">
-<div class="sh"><span class="num">13</span><h2>용어 사전</h2></div>
+<div class="sh"><span class="num">13</span><h2>리포트 — 5G에서 6G로 넘어가는 과정</h2></div>
+<p class="lede">이 교과서가 근거로 삼은 증권사 산업 리포트입니다. <b>요약하지 않고 원문 링크만</b> 모읍니다 —
+남의 요약을 읽는 것보다 원문 한 편을 끝까지 읽는 쪽이 낫습니다.</p>
+
+<div class="note">
+<b>배지 읽는 법.</b>
+<span class="tag t-wd">원문 확인</span> 제가 PDF를 열어 내용을 대조한 것 ·
+<span class="tag t-n">제목만</span> 링크가 막혀 제목·발간처·쪽수만 확인한 것 ·
+<span class="tag t-wl">6개월</span> 최근 183일 이내 발간.<br>
+<b>목표주가와 투자의견은 증권사의 추정입니다.</b> 이 화면은 그 숫자를 옮기지 않습니다.
+</div>
+
+<div class="gfilt" id="rf"></div>
+<div class="rlist" id="rl"></div>
+<p class="src" id="rc"></p>
+
+<div class="warnbox">
+<b>세 하우스가 같은 시장을 보면서 결론이 갈립니다.</b> 07장 끝에 적은 것과 같은 이야기입니다 —
+미래에셋은 2026년 5월에 <b>"슈퍼 사이클 왔다"</b>고 했고, 하나증권은 9월에 <b>"2027년 공급 부족"</b>을 말하며,
+현대차증권은 11월에 <b>"오래된 잣대로는 설명되지 않는다"</b>며 장비가 아니라 통신사의 현금 흐름을 봅니다.
+<b>의견 차이는 전망이 아니라 진입 시점과 보는 층에 있습니다.</b> 한 편만 읽으면 그 하우스의 시점이 사실처럼 보입니다.
+</div>
+</section>
+
+<section id="c14">
+<div class="sh"><span class="num">14</span><h2>용어 사전</h2></div>
 <p class="lede">약어의 <b>원래 영문</b>, 하는 일, 그리고 <b>어디에 놓이는지</b>까지. 리포트를 읽다 모르는 말이 나오면 여기서 찾습니다.</p>
 <div class="gsearch">
   <label for="gq" class="s" style="display:block;margin-bottom:6px;color:var(--ink3)">검색 — 약어·영문·한국어 아무거나</label>
@@ -2013,6 +2050,50 @@ fetch('/data/telnodes.json').then(function(r){return r.json();}).then(function(d
 }).catch(function(e){
   var el=document.getElementById('bd-core');
   if(el) el.textContent='분류 파일(/data/telnodes.json)을 불러오지 못했습니다: '+(e&&e.message);
+});
+})();
+</script>
+
+<script>
+(function(){
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
+var TIER={concept:'개념 — 전환 구조',industry:'산업 · 전망',sat:'위성 · NTN',company:'개별 기업'};
+var TB={'무선':'t-wl','유선':'t-wd','위성':'t-st','서비스':'t-cz'};
+function boot(D){
+  var ALL=[];
+  ['concept','industry','sat','company'].forEach(function(k){ (D[k]||[]).forEach(function(r){ ALL.push(r); }); });
+  var today=new Date(), cur='전체';
+  var tiers=['전체','concept','industry','sat','company'];
+  var rf=document.getElementById('rf');
+  rf.innerHTML=tiers.map(function(t){
+    var n=t==='전체'?ALL.length:(D[t]||[]).length;
+    return '<button type="button" data-t="'+t+'"'+(t===cur?' class="on"':'')+'>'+(t==='전체'?'전체':TIER[t])+' '+n+'</button>';}).join('');
+  rf.addEventListener('click',function(e){var b=e.target.closest('button'); if(!b)return;
+    cur=b.dataset.t; [].forEach.call(rf.children,function(x){x.className=x.dataset.t===cur?'on':'';}); draw();});
+  function draw(){
+    var list=ALL.filter(function(r){return cur==='전체'||r.tier===cur;})
+                .sort(function(a,b){return (b.d||'')<(a.d||'')?-1:1;});
+    document.getElementById('rl').innerHTML=list.map(function(r){
+      var days=Math.round((today-new Date(r.d))/864e5);
+      var an=(r.an&&r.an.length)?r.an.join('·'):'';
+      return '<div class="ri tp-'+esc(r.topic)+'">'+
+        '<div class="rt"><a href="'+esc(r.u)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a></div>'+
+        '<div class="rm"><span>'+esc(r.b)+'</span>'+(an?'<span>'+esc(an)+'</span>':'')+
+          '<span>'+esc(r.d)+'</span>'+(r.pg?'<span>'+r.pg+'쪽</span>':'')+
+          '<span class="tag '+(TB[r.topic]||'t-n')+'">'+esc(r.topic)+'</span>'+
+          '<span class="tag '+(r.chk==='확인'?'t-wd':'t-n')+'">'+(r.chk==='확인'?'원문 확인':'제목만')+'</span>'+
+          (days<=183?'<span class="tag t-wl">6개월</span>':'')+
+        '</div>'+
+        '<div class="rw">'+esc(r.why)+'</div></div>';}).join('');
+    document.getElementById('rc').textContent=
+      list.length+'건 / 전체 '+ALL.length+'건 · 갱신 '+(D.updated||'')+' · 원문 확인 '+
+      ALL.filter(function(r){return r.chk==='확인';}).length+'건';
+  }
+  draw();
+}
+fetch('/data/telbook_rep.json').then(function(r){return r.json();}).then(boot).catch(function(e){
+  var el=document.getElementById('rl');
+  if(el) el.textContent='리포트 목록(/data/telbook_rep.json)을 불러오지 못했습니다: '+(e&&e.message);
 });
 })();
 </script>

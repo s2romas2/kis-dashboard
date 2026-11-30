@@ -89,7 +89,7 @@ function draw(){
   let fils=[];
   if(TAB==='industry') fils=['전체','심층 50p+', ...[...new Set(arr.map(x=>x.cat||'기타'))].slice(0,14)];
   else if(TAB==='company') fils=['전체','심층 50p+','정보기술','커뮤니케이션','금융','헬스케어','임의소비재','필수소비재','산업재','소재','에너지','유틸리티','부동산','기타'];
-  else if(TAB==='archive') fils=['전체','최근 1개월','최근 3개월','최근 6개월','산업분석','종목분석','🔦 광통신','🪟 유리기판'];
+  else if(TAB==='archive') fils=['전체','최근 1개월','최근 3개월','최근 6개월','산업분석','종목분석','📡 5G→6G','🔦 광통신','🪟 유리기판'];
   else fils=['전체', ...[...new Set(arr.map(x=>x.src))]];
   chips('filterbar', fils, FIL, 'setFil');
   let list=arr;
@@ -100,6 +100,7 @@ function draw(){
     else if(FIL==='최근 6개월') list=list.filter(x=>(x.d||'')>=cut(183));
     else if(FIL==='산업분석') list=list.filter(x=>x.kind==='industry');
     else if(FIL==='종목분석') list=list.filter(x=>x.kind==='company');
+    else if(FIL==='📡 5G→6G') list=list.filter(x=>x.topic==='telecom'||/6G|기지국|통신장비|무선통신|주파수 경매|O-RAN|AI-?RAN|위성|우주/i.test(x.t||''));
     else if(FIL==='🔦 광통신') list=list.filter(x=>x.topic==='optics'||/광통신|CPO|광트랜시버|Optical/i.test(x.t||''));
     else if(FIL==='🪟 유리기판') list=list.filter(x=>x.topic==='glass'||/유리기판|글라스|Glass/i.test(x.t||''));
   }

@@ -1,0 +1,269 @@
+{
+ "updated": "2026-11-30",
+ "note": "통신 교과서(5G→6G) 리포트 모음. tier = concept(전환 구조) / industry(산업·전망) / sat(위성·NTN) / company(개별 기업). chk = 확인(원문 PDF를 열어 내용 대조) / 제목(제목·발간처·쪽수만 확인 — 링크가 막혀 원문을 못 봄). 목표주가·투자의견은 증권사 추정이며 이 화면은 요약하지 않고 링크만 모은다.",
+ "concept": [
+  {
+   "t": "통신장비 — 슈퍼 사이클 왔다!",
+   "b": "미래에셋증권",
+   "an": [
+    "최유진",
+    "김나미"
+   ],
+   "d": "2026-05-22",
+   "pg": 73,
+   "u": "https://securities.miraeasset.com/bbs/download/2144804.pdf?attachmentId=2144804",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "이 묶음의 중심. 「10년 만에 불러올 대변화」로 시작해 6G 수요·AI 중심 Capex·미국 주파수 경매를 한 줄로 꿴다. 원문에 6G 109회·O-RAN 92회·AI-RAN 64회·주파수 51회가 나온다 — 전환 구조를 가장 두껍게 다룬 자료.",
+   "tier": "concept"
+  },
+  {
+   "t": "무선통신장비 Overweight — 쇼티지 불가피, 27년 주가 크게 오른다",
+   "b": "하나증권",
+   "an": [
+    "김홍식",
+    "이상훈"
+   ],
+   "d": "2026-09-15",
+   "pg": 58,
+   "u": "https://www.hanaw.com/main/research/research/download.cmd?bbsSeq=1288781&attachFileSeq=1&bbsId=&dbType=&bbsCd=2220",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "주파수 언급이 196회로 가장 많다. 미국 대규모 투자 예고 + 대중국 장비·부품 규제로 2027년 공급 부족을 본다. Top Pick·관심종목에 RFHIC·KMW·쏠리드·LIG아큐버·오이솔루션·에치에프알이 전부 들어 있다.",
+   "tier": "concept"
+  },
+  {
+   "t": "기지국 DU엔 GPU, RU엔 Massive MIMO 들어갈 것",
+   "b": "하나증권",
+   "an": [
+    "김홍식",
+    "이상훈"
+   ],
+   "d": "2026-11-25",
+   "pg": 5,
+   "u": "https://stock.pstatic.net/stock-research/industry/57/20261125_industry_590019000.pdf",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "AI 기지국의 구조를 짧게 설명한다 — RU와 DU에서 GPU·CPU·NPU로 통신과 AI를 함께 돌린다는 것. 교과서 06장 AI-RAN과 바로 이어진다. 5쪽이라 먼저 읽기 좋다.",
+   "tier": "concept"
+  }
+ ],
+ "industry": [
+  {
+   "t": "2027년 통신업 전망 — 세 가지 성장 Catalyst",
+   "b": "iM증권",
+   "an": [
+    "신희철"
+   ],
+   "d": "2026-11-24",
+   "pg": 48,
+   "u": "https://stock.pstatic.net/stock-research/industry/61/20261124_industry_834398000.pdf",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "27년 통신장비 성장 동인을 둘로 본다 — ① 미 FCC 주파수 경매(Auction-115, 3.98~4.14GHz로 기존 Lower C-Band와 연계) 재개 ② SpaceX의 미국 지상 이동통신 진출. 주파수 언급 95회.",
+   "tier": "industry"
+  },
+  {
+   "t": "2027년 통신서비스 산업 전망 — 오래된 잣대로는 설명되지 않는 것들",
+   "b": "현대차증권",
+   "an": [
+    "장문영"
+   ],
+   "d": "2026-11-12",
+   "pg": 76,
+   "u": "https://www.hmsec.com/documents/research/20261111182335510_ko.pdf",
+   "chk": "확인",
+   "topic": "서비스",
+   "why": "장비가 아니라 통신사 쪽. 통신주를 현금 창출력과 자본 배분으로 다시 보자는 관점이며, 늘어난 현금이 주주환원과 AIDC로 간다고 본다. 발주를 내는 쪽의 지갑 사정을 보는 자료.",
+   "tier": "industry"
+  },
+  {
+   "t": "통신서비스 12월 투자 전략 — SKT 시장대비 성과 우수할 것",
+   "b": "하나증권",
+   "an": [
+    "김홍식",
+    "이상훈"
+   ],
+   "d": "2026-11-24",
+   "pg": 17,
+   "u": "https://stock.pstatic.net/stock-research/industry/57/20261124_industry_870571000.pdf",
+   "chk": "확인",
+   "topic": "서비스",
+   "why": "월간 투자 전략. 2027년 실적·금리 전망과 배당을 근거로 비중확대를 유지한다. 전환 구조보다 단기 수급을 보는 자료.",
+   "tier": "industry"
+  },
+  {
+   "t": "Telecom Weekly — 국내 3사, 5G SA 전국망 서비스 제공 본격화",
+   "b": "iM증권",
+   "an": [
+    "신희철"
+   ],
+   "d": "2026-11-30",
+   "pg": 12,
+   "u": "https://stock.pstatic.net/stock-research/industry/61/20261130_industry_452783000.pdf",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "국내 5G SA(완전한 5G) 전국망이 본격화된다는 주간 메모. 국내 통신장비 5사의 제품·역할을 한 표로 정리해 둔 그림이 있다 — 교과서 09장과 대조해 보기 좋다.",
+   "tier": "industry"
+  },
+  {
+   "t": "AIDC, 통신업 성장 신항로",
+   "b": "iM증권",
+   "an": [
+    "신희철"
+   ],
+   "d": "2026-07-21",
+   "pg": 151,
+   "u": "https://consensus.hankyung.com/analysis/downpdf?report_idx=650922",
+   "chk": "확인",
+   "topic": "서비스",
+   "why": "AI 데이터센터를 통신사 성장축으로 본다. 뒤쪽에 위성(NTN) 밸류체인을 업·미드·다운으로 나눈 그림이 있고 국내 기업 매핑까지 들어 있다 — 교과서 11장의 근거.",
+   "tier": "industry"
+  },
+  {
+   "t": "AIDC 다음 승부처 — 네트워크와 냉각",
+   "b": "유안타증권",
+   "an": [
+    "이안나",
+    "이승웅",
+    "김고은"
+   ],
+   "d": "2026-09-02",
+   "pg": 152,
+   "u": "https://stock.pstatic.net/stock-research/industry/18/20260902_industry_973051000.pdf",
+   "chk": "확인",
+   "topic": "유선",
+   "why": "학습은 비수도권, 추론은 지연 때문에 수도권·사용자 인접으로 간다는 전제에서 DCI·백본망·전용회선·해저케이블의 중요성을 본다. 교과서 01장의 「거리가 지연을 만든다」와 같은 논리.",
+   "tier": "industry"
+  },
+  {
+   "t": "통신서비스(OVERWEIGHT) — 성장의 주파수를 바꾸다",
+   "b": "삼성증권",
+   "an": [],
+   "d": "2026-10-23",
+   "pg": 55,
+   "u": "https://www.samsungpop.com/common.do?cmd=down&saveKey=research.pdf&fileName=2020/2026102307595759K_02_01.pdf",
+   "chk": "제목",
+   "topic": "서비스",
+   "why": "제목·발간처만 확인했다 — 내려받기 링크가 만료돼 원문을 열지 못했다. 삼성증권 리서치에서 다시 받아야 한다.",
+   "tier": "industry"
+  }
+ ],
+ "sat": [
+  {
+   "t": "우주, 차세대 네트워크 전장",
+   "b": "교보증권",
+   "an": [],
+   "d": "2026-10-06",
+   "pg": 93,
+   "u": "https://stock.pstatic.net/stock-research/industry/-/20261006_industry_933609000.pdf",
+   "chk": "확인",
+   "topic": "위성",
+   "why": "위성 언급 362회. 「궤도 데이터센터」까지 다루고 스피어·에이치브이엠·쎄트렉아이·인텔리안테크·아이쓰리시스템·컨텍·루미르 7곳을 기업분석으로 붙였다. 교과서 11장 업·미드스트림과 겹친다.",
+   "tier": "sat"
+  },
+  {
+   "t": "커지는 우주, 기회를 찾는 지상의 기업들",
+   "b": "한국IR협의회",
+   "an": [
+    "이나연",
+    "권지승"
+   ],
+   "d": "2026-10-21",
+   "pg": 120,
+   "u": "https://stock.pstatic.net/stock-research/industry/74/20261021_industry_213464000.pdf",
+   "chk": "확인",
+   "topic": "위성",
+   "why": "위성 872회·지상국 167회. 120쪽으로 가장 두껍고, 이노스페이스·비츠로넥스텍·나라스페이스·컨텍 등 중소형 우주 기업을 폭넓게 담았다. 증권사가 아니라 IR협의회 자료라 투자의견이 없다.",
+   "tier": "sat"
+  },
+  {
+   "t": "우주, 숫자는 지상에서 시작된다",
+   "b": "대신증권",
+   "an": [],
+   "d": "2026-09-14",
+   "pg": 95,
+   "u": "https://consensus.hankyung.com/analysis/downpdf?report_idx=652294",
+   "chk": "제목",
+   "topic": "위성",
+   "why": "제목·발간처·쪽수만 확인했다. 한경컨센서스 링크는 자동 열람이 막혀 있어 원문 대조를 못 했다.",
+   "tier": "sat"
+  },
+  {
+   "t": "AI 데이터센터 — 지상의 한계, 우주의 기회",
+   "b": "LS증권",
+   "an": [],
+   "d": "2026-09-15",
+   "pg": 53,
+   "u": "https://consensus.hankyung.com/analysis/downpdf?report_idx=652327",
+   "chk": "제목",
+   "topic": "위성",
+   "why": "제목·발간처·쪽수만 확인했다. 같은 이유로 원문 대조를 못 했다.",
+   "tier": "sat"
+  }
+ ],
+ "company": [
+  {
+   "t": "에치에프알(230240) — 세대 전환의 최대 수혜주, 턴어라운드 시작",
+   "b": "미래에셋증권",
+   "an": [
+    "최유진",
+    "김나미"
+   ],
+   "d": "2026-05-22",
+   "pg": 18,
+   "code": "230240",
+   "u": "https://securities.miraeasset.com/bbs/download/2144829.pdf?attachmentId=2144829",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "통신장비 섹터 Top pick으로 커버리지 개시. 목표주가 산출에 2H19~2020년 평균 P/B를 쓴 것이 핵심 — 「이전 세대가 열리던 시기」의 배수를 다시 적용한다는 뜻이다. O-RAN 23회·AI-RAN 14회.",
+   "tier": "company"
+  },
+  {
+   "t": "쏠리드(050890) — Capex 사이클 및 네트워크 투자 확대 수혜",
+   "b": "미래에셋증권",
+   "an": [
+    "최유진",
+    "김나미"
+   ],
+   "d": "2026-05-22",
+   "pg": 10,
+   "code": "050890",
+   "u": "https://securities.miraeasset.com/bbs/download/2144830.pdf?attachmentId=2144830",
+   "chk": "확인",
+   "topic": "무선",
+   "why": "같은 날 커버리지 개시. 5G 고도화와 6G 전환에서 프론트홀 대역폭·실내망 품질·광선로 효율이 중요해진다는 논리. 여기도 2H19~2020년 평균 P/B를 목표 배수로 쓴다.",
+   "tier": "company"
+  },
+  {
+   "t": "SK텔레콤(017670) — AIDC 테넌트 가시화가 본격화될 2027년",
+   "b": "iM증권",
+   "an": [
+    "신희철"
+   ],
+   "d": "2026-11-24",
+   "pg": 6,
+   "code": "017670",
+   "u": "https://consensus.hankyung.com/analysis/downpdf?report_idx=654501",
+   "chk": "제목",
+   "topic": "서비스",
+   "why": "제목·발간처만 확인. 한경컨센서스 링크라 원문 대조를 못 했다.",
+   "tier": "company"
+  },
+  {
+   "t": "아모텍(052710) — 광네트워크용 MLCC 중심의 성장",
+   "b": "iM증권",
+   "an": [
+    "신희철"
+   ],
+   "d": "2026-11-30",
+   "pg": null,
+   "code": "052710",
+   "u": "https://consensus.hankyung.com/analysis/downpdf?report_idx=654652",
+   "chk": "제목",
+   "topic": "유선",
+   "why": "제목·발간처만 확인. 아모텍은 교과서 09장 후방산업(RF 부품) 칸에 있다.",
+   "tier": "company"
+  }
+ ]
+}

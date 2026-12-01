@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보안 교과서 — 사이버·물리보안 구조와 국내 상장사 지도</title>
+<meta name="description" content="신원·네트워크·엔드포인트·데이터·관제·암호의 기본 구조, N²SF 국가망보안체계, 물리보안까지 — 국내 상장사 65곳의 산업 지형도">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+/* 레이아웃: 단일 컬럼 본문 + 좌측 장 번호. 색은 분야를 뜻한다 — 사이버·네트워크·정책·물리. */
+:root{
+  --bg:#faf8f5; --surf:#ffffff; --surf2:#f3f0ea; --sunk:#efebe3;
+  --ink:#1b1a17; --ink2:#4a473f; --ink3:#817c70; --line:#ddd7cb; --line2:#c8c0af;
+  --wl:#bc3f09;   /* 사이버보안 핵심 */
+  --wd:#0b6f67;   /* 네트워크·경계 */
+  --st:#6429c4;   /* 정책·규제 (N²SF) */
+  --cz:#8a5a00;   /* 물리보안 */
+  --warn:#a1130f;
+  --wl-f:#fbe9df; --wd-f:#dcefec; --st-f:#eae1fb; --cz-f:#f7ecd4;
+  --f-dis:'IBM Plex Sans KR',system-ui,sans-serif;
+  --f-bd:'Noto Sans KR',system-ui,sans-serif;
+  --f-mn:'IBM Plex Mono',ui-monospace,monospace;
+  --on:#ffffff;
+  --sh:0 1px 2px rgba(27,26,23,.06),0 6px 18px -12px rgba(27,26,23,.22);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14151a; --surf:#1c1e25; --surf2:#23262f; --sunk:#101116;
+  --ink:#eceaf2; --ink2:#b4b1bf; --ink3:#817e8d; --line:#30333d; --line2:#434753;
+  --wl:#ff9a63; --wd:#2fcfbf; --st:#b196ff; --cz:#e3b24a; --warn:#ff7b72;
+  --wl-f:#3a1e10; --wd-f:#0d2e2b; --st-f:#241a3d; --cz-f:#33280f;
+  --on:#14151a;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px -14px rgba(0,0,0,.8);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#14151a; --surf:#1c1e25; --surf2:#23262f; --sunk:#101116;
+  --ink:#eceaf2; --ink2:#b4b1bf; --ink3:#817e8d; --line:#30333d; --line2:#434753;
+  --wl:#ff9a63; --wd:#2fcfbf; --st:#b196ff; --cz:#e3b24a; --warn:#ff7b72;
+  --wl-f:#3a1e10; --wd-f:#0d2e2b; --st-f:#241a3d; --cz-f:#33280f;
+  --on:#14151a;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px -14px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-bd);font-weight:400;
+  font-size:16px;line-height:1.78;-webkit-text-size-adjust:100%}
+.wrap{max-width:1060px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-dis);font-weight:700;line-height:1.3;text-wrap:balance;margin:0}
+p{margin:0 0 1.05em}
+b,strong{font-weight:700;color:var(--ink)}
+code,.mn{font-family:var(--f-mn);font-size:.9em;letter-spacing:-.01em}
+a{color:var(--wd)}
+
+/* ── 히어로 ── */
+.hero{background:var(--sunk);border-bottom:1px solid var(--line);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 54px);padding-bottom:40px}
+.eyebrow{font-family:var(--f-mn);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:14px}
+.hero h1{font-size:clamp(34px,7.2vw,58px);letter-spacing:-.03em}
+.hero .sub{font-size:clamp(16px,2.3vw,19px);color:var(--ink2);max-width:40em;margin-top:16px;font-weight:300}
+.spec{display:flex;height:7px;margin:28px 0 20px;border-radius:4px;overflow:hidden;max-width:640px}
+.spec i{flex:1}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:var(--ink3)}
+.meta span{font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink2);font-weight:500}
+
+/* ── 목차 ── */
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:34px 0 10px}
+.toc a{background:var(--surf);padding:13px 15px;text-decoration:none;color:var(--ink);display:block;
+  transition:background .14s}
+.toc a:hover{background:var(--surf2)}
+.toc .n{font-family:var(--f-mn);font-size:11px;color:var(--ink3);display:block;letter-spacing:.08em}
+.toc .t{font-family:var(--f-dis);font-weight:600;font-size:14.5px;line-height:1.35;display:block;margin-top:3px}
+
+/* ── 섹션 ── */
+section{padding-block:52px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.sh{display:flex;gap:16px;align-items:flex-start;margin-bottom:8px}
+.sh .num{font-family:var(--f-mn);font-size:13px;font-weight:600;color:var(--ink3);
+  padding-top:9px;flex:0 0 auto;letter-spacing:.06em}
+.sh h2{font-size:clamp(23px,4.2vw,33px);letter-spacing:-.02em;min-width:0}
+.lede{font-size:17px;color:var(--ink2);max-width:42em;margin:4px 0 26px 0;font-weight:300}
+h3{font-size:19px;margin:38px 0 10px;letter-spacing:-.01em}
+h3:first-of-type{margin-top:26px}
+h4{font-size:15.5px;margin:26px 0 8px;color:var(--ink2)}
+.body{max-width:40em}
+
+/* ── 배지 / 칩 ── */
+.tag{font-family:var(--f-mn);font-size:10.5px;font-weight:500;padding:2px 7px;border-radius:4px;
+  letter-spacing:.03em;white-space:nowrap;vertical-align:1px;display:inline-block}
+.t-wl{background:var(--wl-f);color:var(--wl)} .t-wd{background:var(--wd-f);color:var(--wd)}
+.t-st{background:var(--st-f);color:var(--st)} .t-cz{background:var(--cz-f);color:var(--cz)}
+.t-n{background:var(--surf2);color:var(--ink3)}
+.src{font-family:var(--f-mn);font-size:11px;color:var(--ink3)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--line2);background:var(--surf);white-space:nowrap}
+
+/* ── 카드 / 그리드 ── */
+.cards{display:grid;gap:14px;margin:22px 0}
+.c2{grid-template-columns:repeat(auto-fit,minmax(248px,1fr))}
+.c3{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:11px;padding:17px 18px;min-width:0}
+.card h4{margin:0 0 7px;font-size:15px;color:var(--ink);font-family:var(--f-dis);font-weight:600}
+.card p{font-size:14px;color:var(--ink2);margin:0;line-height:1.66}
+.card .big{font-family:var(--f-mn);font-size:27px;font-weight:600;letter-spacing:-.02em;
+  display:block;margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.card.wl{border-left:3px solid var(--wl)} .card.wd{border-left:3px solid var(--wd)}
+.card.st{border-left:3px solid var(--st)} .card.cz{border-left:3px solid var(--cz)}
+
+.note{background:var(--surf2);border-radius:9px;padding:14px 16px;font-size:14px;color:var(--ink2);
+  margin:20px 0;line-height:1.7}
+.note b{color:var(--ink)}
+.warnbox{background:var(--surf);border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:9px;padding:14px 16px;font-size:14px;color:var(--ink2);margin:20px 0;line-height:1.7}
+
+/* ── 표 ── */
+.tw{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+th{text-align:left;font-family:var(--f-dis);font-weight:600;font-size:12px;color:var(--ink3);
+  padding:10px 13px;border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:.02em}
+td{padding:9px 13px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;line-height:1.6}
+tr:last-child td{border-bottom:0}
+td.k{color:var(--ink);font-weight:500;white-space:nowrap}
+td.n{font-family:var(--f-mn);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+
+/* ── 그림 ── */
+figure{margin:26px 0}
+.fig{overflow-x:auto;background:var(--surf);border:1px solid var(--line);border-radius:11px;padding:16px 10px}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:0}
+figcaption{font-size:12.5px;color:var(--ink3);margin-top:9px;line-height:1.6;max-width:46em}
+figcaption b{color:var(--ink2);font-weight:500}
+svg{fill:var(--ink)}
+svg text{font-family:var(--f-bd)}
+svg .b{font-weight:700;font-family:var(--f-dis)}
+svg .s{font-size:10.5px;fill:var(--ink3)}
+svg .m{font-family:var(--f-mn);font-size:11px;fill:var(--ink2)}
+svg .lb{font-size:12px;fill:var(--ink2)}
+svg .ob{fill:var(--on)}
+svg .ti{font-size:12px;font-weight:600;font-family:var(--f-dis);fill:var(--ink3);letter-spacing:.04em}
+svg .gl{stroke:var(--line);stroke-width:1}
+svg .ar{stroke:var(--ink3);stroke-width:1.4;fill:none}
+
+/* ── 용어 사전 ── */
+.gsearch{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);
+  padding-block:12px;margin-bottom:4px}
+.gsearch input{width:100%;max-width:420px;font-family:var(--f-bd);font-size:15px;padding:10px 14px;
+  border:1px solid var(--line2);border-radius:9px;background:var(--surf);color:var(--ink)}
+.gsearch input:focus{outline:2px solid var(--wd);outline-offset:1px}
+.gcount{font-family:var(--f-mn);font-size:11.5px;color:var(--ink3);margin-top:7px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gi{background:var(--surf);padding:12px 14px}
+.gi .ab{font-family:var(--f-mn);font-weight:600;font-size:14px;color:var(--ink)}
+.gi .en{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.gi .ko{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.6}
+.gi .wh{font-size:11.5px;color:var(--ink3);margin-top:5px;line-height:1.55}
+.gi .wh::before{content:"📍 ";opacity:.6}
+.gfilt{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
+.gfilt button{font-family:var(--f-bd);font-size:12.5px;padding:5px 12px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--surf);color:var(--ink2);cursor:pointer;transition:.14s}
+.gfilt button:hover{border-color:var(--ink3)}
+.gfilt button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ── 격자 지도 ── */
+.gmap{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;
+  overflow:hidden;min-width:700px}
+.gmw{overflow-x:auto;margin:22px 0}
+.gmap>div{background:var(--surf);padding:10px 12px;min-width:0}
+.gmap .hd{background:var(--surf2);font-family:var(--f-dis);font-weight:600;font-size:12px;color:var(--ink3)}
+.gmap .rl{background:var(--surf2);font-family:var(--f-dis);font-weight:600;font-size:13px;color:var(--ink)}
+.gmap .rl small{display:block;font-family:var(--f-bd);font-weight:400;font-size:11px;color:var(--ink3);
+  margin-top:2px;line-height:1.45}
+.co{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px;margin:2px 3px 2px 0;
+  border:1px solid transparent;white-space:nowrap}
+.co.wl{background:var(--wl-f);color:var(--wl)} .co.wd{background:var(--wd-f);color:var(--wd)}
+.co.st{background:var(--st-f);color:var(--st)} .co.cz{background:var(--cz-f);color:var(--cz)}
+.co.gl{background:var(--surf2);color:var(--ink3);border-color:var(--line)}
+
+/* ── 레전드 ── */
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;margin:16px 0;font-size:12.5px;color:var(--ink2)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+/* ── 푸터 ── */
+footer{border-top:1px solid var(--line);padding-block:34px 46px;font-size:13px;color:var(--ink3);line-height:1.75}
+footer h4{font-size:13px;color:var(--ink2);margin:0 0 8px}
+footer ol{margin:0;padding-left:1.3em}
+footer li{margin-bottom:5px}
+
+/* ── 산업 지형도 ── */
+.mapw{margin:24px 0}
+.bands{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:10px}
+@media(min-width:900px){.bands{grid-template-columns:1fr 2fr 1fr;align-items:start}}
+.band{min-width:0}
+.bh{display:flex;align-items:center;gap:8px;font-family:var(--f-dis);font-weight:700;font-size:13px;
+  padding:8px 12px;border-radius:8px;margin-bottom:10px}
+.bh small{font-family:var(--f-bd);font-weight:400;font-size:11.5px;opacity:.8}
+.bh.k1{background:var(--surf2);color:var(--ink2)}
+.bh.k2{background:var(--wl-f);color:var(--wl)}
+.bh.k3{background:var(--cz-f);color:var(--cz)}
+.ngrid{display:grid;gap:9px;grid-template-columns:1fr}
+@media(min-width:560px){.ngrid.two{grid-template-columns:1fr 1fr}}
+.nd{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+  cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;min-width:0;
+  transition:border-color .14s,background .14s}
+.nd:hover{border-color:var(--line2);background:var(--surf2)}
+.nd[aria-pressed="true"]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.nd.c-back{color:var(--ink2)} .nd.c-core{color:var(--wl)} .nd.c-sat{color:var(--st)} .nd.c-front{color:var(--cz)}
+.nd .top{display:flex;align-items:center;gap:8px}
+.nd svg.ic{width:26px;height:26px;flex:0 0 26px;stroke:currentColor;fill:none;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nd .nt{font-family:var(--f-dis);font-weight:600;font-size:13px;color:var(--ink);line-height:1.35;min-width:0}
+.nd .ne{display:block;font-size:11.5px;color:var(--ink3);line-height:1.55;margin-top:6px}
+.nd .nc{display:block;font-family:var(--f-mn);font-size:10.5px;margin-top:7px;color:currentColor}
+.arrowrow{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink3);
+  font-size:12px;padding:4px 0}
+.arrowrow svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* 상세 패널 */
+.dp{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 17px;margin-top:16px}
+.dp .dh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.dp .dh svg{width:30px;height:30px;flex:0 0 30px;stroke:currentColor;fill:none;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round}
+.dp h4{margin:0;font-size:17px;color:var(--ink)}
+.dp .de{font-size:14px;color:var(--ink2);margin:6px 0 14px;line-height:1.7}
+.dp .sec{font-family:var(--f-dis);font-weight:600;font-size:11.5px;color:var(--ink3);
+  letter-spacing:.04em;margin:14px 0 7px}
+.colist{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;
+  grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.ci{background:var(--surf);padding:8px 11px;display:flex;align-items:baseline;gap:8px;min-width:0}
+.ci .cn{font-weight:500;font-size:13px;color:var(--ink);white-space:nowrap}
+.ci .cc{font-family:var(--f-mn);font-size:10.5px;color:var(--ink3)}
+.ci .cm{font-family:var(--f-mn);font-size:10.5px;color:var(--ink3);margin-left:auto;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.ci .cp{font-size:11px;color:var(--ink3);width:100%;line-height:1.45}
+.ci{flex-wrap:wrap}
+.glist2{display:flex;flex-wrap:wrap;gap:6px}
+.gchip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px dashed var(--line2);color:var(--ink2)}
+.gchip.x{opacity:.55;text-decoration:line-through}
+
+/* 전체 색인 */
+.idxbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px}
+.idxbar input{flex:1;min-width:190px;font-family:var(--f-bd);font-size:14px;padding:8px 12px;
+  border:1px solid var(--line2);border-radius:8px;background:var(--surf);color:var(--ink)}
+.idxbar input:focus{outline:2px solid var(--wl);outline-offset:1px}
+.idxn{font-family:var(--f-mn);font-size:11.5px;color:var(--ink3)}
+.idx{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+.idx table{min-width:600px}
+.idx td.w{font-size:12px;color:var(--ink3)}
+
+.colink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--line2);transition:.12s}
+.colink:hover{color:var(--wl);border-bottom-color:var(--wl)}
+.colink:focus-visible{outline:2px solid var(--wl);outline-offset:1px;border-radius:2px}
+.svglink text{cursor:pointer}
+.svglink:hover text{fill:var(--wl)!important;text-decoration:underline}
+.ci .cn .colink,.idx .colink{border-bottom-style:dashed}
+
+/* ── 리포트 목록 ── */
+.rlist{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ri{background:var(--surf);padding:14px 16px;min-width:0}
+.ri .rt{font-family:var(--f-dis);font-weight:600;font-size:15px;line-height:1.45;color:var(--ink)}
+.ri .rt a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line2)}
+.ri .rt a:hover{color:var(--wl);border-bottom-color:var(--wl)}
+.ri .rm{font-family:var(--f-mn);font-size:11.5px;color:var(--ink3);margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.ri .rw{font-size:13.5px;color:var(--ink2);margin-top:8px;line-height:1.7;max-width:46em}
+.nd.c-sector{color:var(--st)}
+.tagdot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.tagdot.g-cyber{background:var(--wl)} .tagdot.g-phys{background:var(--cz)} .tagdot.g-adj{background:var(--wd)}
+.gapt{background:var(--surf);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:22px 0}
+.gapt table{min-width:560px}
+.gapt td.add{color:var(--wl);font-weight:500}
+.vn{display:block;margin:0 auto;max-width:100%;height:auto}
+
+@media (max-width:640px){
+  body{font-size:15.5px}
+  .sh{gap:10px} .sh .num{padding-top:7px;font-size:11.5px}
+  .lede{font-size:15.5px}
+  section{padding-block:40px}
+  .fig{padding:12px 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+</head>
+
+<body>
+<script src="/nav.js" defer></script>
+
+<!-- 아이콘 심볼 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.5 4.5l1.8 2.3M17.5 4.5l-1.8 2.3M6.5 19.5l1.8-2.3M17.5 19.5l-1.8-2.3"/></symbol>
+<symbol id="i-bio" viewBox="0 0 24 24"><path d="M12 3c-3.3 0-6 2.7-6 6v2c0 3.5-1 5.5-2 7"/><path d="M12 6.5c-1.4 0-2.5 1.1-2.5 2.5v2.5c0 3-.7 5-1.7 6.7"/><path d="M12 10v2c0 3.5.6 5.6 1.6 7.4"/><path d="M15.5 5.2c1.6 1 2.5 2.8 2.5 4.8v2c0 2.6.5 4.4 1.3 5.9"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7.5l13-2.5 1.2 5.3L4.2 13z"/><path d="M6 13v3.5a2 2 0 002 2h1"/><circle cx="19" cy="12" r="2.2"/><path d="M9 19.5h4"/></symbol>
+<symbol id="i-mat" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6z"/><path d="M9.3 11.8l1.9 2 3.5-3.8"/></symbol>
+<symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.6 16.4c.6-1.6 1.9-2.4 3.4-2.4s2.8.8 3.4 2.4M15 10h4M15 13.5h3"/></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/></symbol>
+<symbol id="i-nac" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/><path d="M12 14v2.5"/></symbol>
+<symbol id="i-ep" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="11" rx="1.6"/><path d="M8 19.5h8M12 16v3.5"/><path d="M8.5 10.5l2 2 4-4.2"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.2 9.5h17.6M3.2 14.5h17.6"/><path d="M12 3c2.4 2.4 3.6 5.4 3.6 9S14.4 18.6 12 21c-2.4-2.4-3.6-5.4-3.6-9S9.6 5.4 12 3z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/><path d="M15.5 15.5l2 2 3.5-3.8"/></symbol>
+<symbol id="i-data" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><circle cx="12" cy="11.5" r="2.6"/><path d="M12 14.1v3.2M8 7h8"/></symbol>
+<symbol id="i-sys" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M6.5 7h.01M6.5 17h.01M10 7h5M10 17h5"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><rect x="2.5" y="5" width="7" height="14" rx="1.5"/><rect x="14.5" y="5" width="7" height="14" rx="1.5"/><path d="M9.5 10h5M14.5 14h-5"/><path d="M13 8.3L14.7 10 13 11.7M11 12.3L9.3 14 11 15.7"/></symbol>
+<symbol id="i-soc" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="12" rx="1.8"/><path d="M8 20h8M12 16.5V20"/><path d="M5.5 12.5l2.5-3 2.5 2.5 2.5-4 2.5 4.5 1.5-2"/></symbol>
+<symbol id="i-cti" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L21 21"/><path d="M8 10.5h5M10.5 8v5"/></symbol>
+<symbol id="i-crypto" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6z"/><circle cx="12" cy="11" r="1.8"/><path d="M12 12.8v3"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="M3.5 15.5h17M5 15.5l1.7-5A2 2 0 018.6 9h6.8a2 2 0 011.9 1.5l1.7 5"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M11 4.5l1.4 1.4L15 3.3"/></symbol>
+<symbol id="i-ot" viewBox="0 0 24 24"><path d="M3 20.5V11l5 3V11l5 3V8l6 3.5v9z"/><path d="M3 20.5h18"/><path d="M8 5.5l1.2 1.2L11.5 4"/></symbol>
+<symbol id="i-mss" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20.5c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M17.5 4.5l1.3 1.3 2.2-2.4"/></symbol>
+<symbol id="i-cons" viewBox="0 0 24 24"><path d="M5 3.5h10l4 4v13H5z"/><path d="M15 3.5v4h4"/><path d="M8.5 12.5l2 2 4-4.3"/><path d="M8.5 17.5h7"/></symbol>
+<symbol id="i-si" viewBox="0 0 24 24"><path d="M3 8l9-4.5L21 8l-9 4.5z"/><path d="M3 12.5L12 17l9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></symbol>
+<symbol id="i-phys" viewBox="0 0 24 24"><path d="M12 3l8 3.5v5c0 5-3.4 9.2-8 10.5-4.6-1.3-8-5.5-8-10.5v-5z"/><path d="M12 8.5v4M12 15h.01"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.5 18.5A3.5 3.5 0 016 11.6a5 5 0 019.6-1.4A4 4 0 1117 18.5z"/><path d="M6.5 18.5h10.5"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(120 12 12)"/></symbol>
+<symbol id="i-sector" viewBox="0 0 24 24"><path d="M3 20V9m5.5 11V4M14 20v-8m5.5 8V7"/></symbol>
+</defs></svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">KIS DASHBOARD · 교과서</div>
+    <h1>보안 교과서</h1>
+    <p class="sub">회사를 사무실 건물 한 채로 보면 보안이 한눈에 들어옵니다. 누구세요(신원) → 들어와도 돼(접근) → 안에서 이상행동 하나(단말) → 금고는 잠겼나(데이터) → 전부 감시하나(관제). 각 층에 국내 어느 상장사가 서 있는지까지 이어 붙였습니다.</p>
+    <div class="spec"><i style="background:var(--wl)"></i><i style="background:var(--wd)"></i><i style="background:var(--st)"></i><i style="background:var(--cz)"></i></div>
+    <div class="meta">
+      <span><b>24</b>칸 · 국내 상장사 <b>65</b>곳</span>
+      <span>순수 사이버보안 <b>42</b> · 물리보안 <b>12</b> · 인접 <b>11</b></span>
+      <span>분류 근거 <b>상장사 2,762곳 사업설명 전수검색</b></span>
+      <span class="src" id="upd">갱신 —</span>
+    </div>
+    <nav class="toc">
+      <a href="#c1"><span class="n">01</span><span class="t">왜 지금 보안인가</span></a>
+      <a href="#c2"><span class="n">02</span><span class="t">건물 한 장 — 보안 전체 지도</span></a>
+      <a href="#c3"><span class="n">03</span><span class="t">신원 · 인증</span></a>
+      <a href="#c4"><span class="n">04</span><span class="t">네트워크 · 제로트러스트</span></a>
+      <a href="#c5"><span class="n">05</span><span class="t">엔드포인트 — AV에서 XDR로</span></a>
+      <a href="#c6"><span class="n">06</span><span class="t">데이터 · 문서</span></a>
+      <a href="#c7"><span class="n">07</span><span class="t">망연계 · N²SF</span></a>
+      <a href="#c8"><span class="n">08</span><span class="t">관제 · 자동대응</span></a>
+      <a href="#c9"><span class="n">09</span><span class="t">위협 인텔리전스</span></a>
+      <a href="#c10"><span class="n">10</span><span class="t">암호 · 양자</span></a>
+      <a href="#c11"><span class="n">11</span><span class="t">물리보안 — 시장의 62%</span></a>
+      <a href="#c12"><span class="n">12</span><span class="t">위치 지도 — 누가 어디 있나</span></a>
+      <a href="#c13"><span class="n">13</span><span class="t">산업 지형도 24칸</span></a>
+      <a href="#c14"><span class="n">14</span><span class="t">용어 사전</span></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="c1">
+  <div class="sh"><span class="num">01</span><h2>왜 지금 보안인가 — 규정이 바뀌었습니다</h2></div>
+  <p class="lede">보안은 "사고가 나면 중요해지는" 산업으로 알려져 있지만, 2026년 한국 보안 산업을 움직인 건 사고가 아니라 <b>규정</b>입니다. 20년 넘게 공공기관을 지배했던 <b>망분리</b> 의무가 2026년 5월 1일에 사라졌습니다.</p>
+
+  <div class="body">
+    <h3>바뀐 것 한 줄</h3>
+    <p>지금까지 공공기관은 <b>업무망과 인터넷망을 물리적으로 쪼개라</b>는 규정을 일률적으로 받았습니다. 직원 책상에 PC가 두 대 놓여 있던 이유입니다. 이 의무가 삭제되고, 대신 <b>정보의 중요도에 따라 보안 강도를 다르게 적용하라</b>는 체계로 바뀌었습니다. 이것이 <b>N²SF</b>(National Network Security Framework, 국가망보안체계)입니다.</p>
+  </div>
+
+  <div class="tw">
+  <table>
+    <tr><th>구분</th><th>종전 (2023.1.31 기준)</th><th>개정 후 (2026.5.1~)</th></tr>
+    <tr><td class="k">망분리</td><td>구 제40조 — 내부망·인터넷망 분리 <b>일률 의무</b></td><td>구 제40조 <b>삭제</b>, 제39조의2~5 신설 (N²SF 도입)</td></tr>
+    <tr><td class="k">정보 분류</td><td>비밀 · 대외비 · 일반 중심</td><td><b>기밀(C) · 민감(S) · 공개(O)</b> 3등급 (제2조)</td></tr>
+    <tr><td class="k">보안 예산 · 인력</td><td>확보 노력 권고</td><td><b>정보화 인력의 10% 이상, 예산의 15% 이상</b> (제5조 제3항)</td></tr>
+    <tr><td class="k">다중인증(MFA)</td><td>명시 의무 없음</td><td>원격근무(제59조④3호) · 관리자 권한(제76조④) <b>의무</b></td></tr>
+    <tr><td class="k">EDR</td><td>보안관제 연동 규정 미비</td><td>보안관제체계 <b>연동 의무</b> (제131조⑤5호)</td></tr>
+    <tr><td class="k">공공 클라우드</td><td>민간 클라우드 활용에 일률 제약</td><td><b>도입 가능 목록 등재</b> 서비스만 허용 (제24조의3·4, 제41조)</td></tr>
+    <tr><td class="k">웹 플러그인</td><td>규정 없음</td><td>설치 강제·유도 <b>최소화</b> (제54조⑥ 신설)</td></tr>
+  </table>
+  </div>
+  <p class="src">출처 — 「국가사이버보안기본지침」(국가정보원장 행정규칙) 2026.5.1 시행. 조항 대조는 법무법인 화우 뉴스레터(2026.5.7)가 인용한 조문 기준. <span class="tag t-st">확인</span></p>
+
+  <div class="note"><b>투자자가 볼 숫자는 하나입니다 — 제5조 제3항.</b> "예산의 15% 이상"은 권고가 아니라 지침 본문에 들어간 비율입니다. 공공기관의 정보화 예산이 정해져 있으면 보안 발주의 하한이 규정으로 생긴다는 뜻입니다. 다만 지침은 법률이 아니라 <b>행정규칙</b>이고, 미이행 제재의 직접 근거는 조문에 나타나 있지 않습니다. <span class="tag t-n">참고</span></div>
+
+  <div class="warnbox"><b>"망분리 폐지"는 보안 수요가 줄어든다는 뜻이 아닙니다.</b> 두 대의 PC로 막던 것을 이제 <b>소프트웨어로 계속 검증해서</b> 막아야 합니다. 물리적으로 끊어 놓으면 검사할 필요가 없지만, 한 망에서 등급을 나누려면 <b>누가 접속했는지(신원) · 이 기기가 규정을 지켰는지(접근제어) · 어떤 데이터를 만졌는지(데이터 보안) · 이상행동이 없었는지(관제)</b>를 전부 봐야 합니다. 일이 줄어든 게 아니라 <b>제품이 바뀐</b> 것입니다.</div>
+
+  <h3>시장 크기 — 숫자로</h3>
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 262" role="img" aria-label="국내 보안 시장 규모 2024~2026년 전망과 2026년 물리·사이버 구성">
+      <text class="ti" x="18" y="22">국내 보안 시장 — 전체 (조원)</text>
+      <text class="ti" x="530" y="22">2026년 전망 구성 (조원)</text>
+      <line class="gl" x1="18" y1="212" x2="470" y2="212"/>
+      <line class="gl" x1="530" y1="212" x2="900" y2="212"/>
+
+      <rect x="60"  y="90"  width="62" height="122" rx="4" style="fill:var(--wd)"/>
+      <rect x="180" y="76"  width="62" height="136" rx="4" style="fill:var(--wd)"/>
+      <rect x="300" y="58"  width="62" height="154" rx="4" style="fill:var(--wl)"/>
+      <text class="m" x="91"  y="82"  text-anchor="middle">8.41</text>
+      <text class="m" x="211" y="68"  text-anchor="middle">9.33</text>
+      <text class="m" x="331" y="50"  text-anchor="middle" style="fill:var(--wl)">10.61</text>
+      <text class="lb" x="91"  y="230" text-anchor="middle">2024</text>
+      <text class="lb" x="211" y="230" text-anchor="middle">2025</text>
+      <text class="lb" x="331" y="230" text-anchor="middle">2026E</text>
+      <text class="s" x="331" y="247" text-anchor="middle">전년 +13.6%</text>
+
+      <rect x="575" y="72"  width="86" height="140" rx="4" style="fill:var(--cz)"/>
+      <rect x="745" y="127" width="86" height="85"  rx="4" style="fill:var(--wl)"/>
+      <text class="m" x="618" y="64"  text-anchor="middle" style="fill:var(--cz)">6.60</text>
+      <text class="m" x="788" y="119" text-anchor="middle" style="fill:var(--wl)">4.01</text>
+      <text class="lb" x="618" y="230" text-anchor="middle">물리보안</text>
+      <text class="lb" x="788" y="230" text-anchor="middle">사이버보안</text>
+      <text class="s" x="618" y="247" text-anchor="middle">62% · 3년 CAGR 약 10%</text>
+      <text class="s" x="788" y="247" text-anchor="middle">38% · 3년 CAGR 약 14%</text>
+    </svg>
+    </div>
+    <figcaption><b>시장의 62%는 물리보안입니다.</b> CCTV·출동경비·출입통제가 사이버보안보다 1.6배 큽니다. 다만 성장률은 사이버보안이 높아(연 14% 대 10%) 비중이 매년 올라갑니다. <span class="src">출처 — 보안뉴스 『2026 보안 시장 백서』(물리보안 66개사·사이버보안 137개사 수록). 2024년 8조 4,148억 → 2025년 9조 3,347억 → 2026년 전망 10조 6,082억.</span></figcaption>
+  </figure>
+
+  <div class="note"><b>숫자가 두 개 돌아다닙니다 — 범위가 다릅니다.</b> ① <b>10.6조</b>는 국내에서 팔린 보안 제품·서비스의 시장 규모입니다(보안뉴스 백서). ② <b>18.6조</b>는 국내 정보보호 기업들의 <b>매출 합계</b>이고 수출을 포함합니다(KISA·KISIA 정보보호산업 실태조사, 전년 대비 +10.5%, 수출 +11.4%). 같은 산업을 다른 자로 잰 것이라 섞어 쓰면 안 됩니다. <span class="tag t-n">참고</span></div>
+
+  <h3>AI는 보안을 양쪽에서 바꿉니다</h3>
+  <div class="cards c2">
+    <div class="card wl"><h4>AI for Security — AI로 보안을 더 잘하기</h4><p>관제실에 하루 수만 건 쌓이는 경보를 사람이 다 볼 수 없습니다. AI가 요약하고 우선순위를 매깁니다. 이글루·안랩·에스투더블유·샌즈랩이 여기에 붙어 있습니다.</p></div>
+    <div class="card wd"><h4>Security for AI — AI 자체를 지키기</h4><p>AI 에이전트가 사내 문서를 읽기 시작하면 <b>"이 AI는 어느 파일까지 읽어도 되는가"</b>가 새 문제가 됩니다. 사람에게 쓰던 권한 관리를 AI에게도 걸어야 합니다. 파수AI·라온시큐어가 이 방향을 말합니다.</p></div>
+  </div>
+  <div class="warnbox"><b>두 번째는 아직 매출이 아닙니다.</b> Security for AI는 2026년 현재 대부분 제품 로드맵과 PoC 단계입니다. 회사가 말하는 방향과 실제 수주·매출을 구분해서 보셔야 합니다. <span class="tag t-n">판단</span></div>
+</section>
+<section id="c2">
+  <div class="sh"><span class="num">02</span><h2>건물 한 장 — 보안 전체 지도</h2></div>
+  <p class="lede">보안 제품은 수십 가지지만, 서 있는 자리는 여섯 군데뿐입니다. 회사를 사무실 건물이라고 보면 각 제품이 어느 문 앞에 서 있는지가 보입니다. 아래 그림의 <b>회사 이름을 누르면</b> 그 회사의 보안 peer 상대밸류로 넘어갑니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 492" role="img" aria-label="보안 심층방어 계층도 — 경계·접근·단말·시스템·데이터·암호와 전 층을 감시하는 관제">
+      <text class="ti" x="18" y="20">공격자가 데이터에 닿기까지 지나야 하는 층 — 심층방어(Defense in Depth)</text>
+
+      <!-- 공격자 경로 -->
+      <circle cx="36" cy="60" r="12" style="fill:none;stroke:var(--warn);stroke-width:1.6"/>
+      <path d="M31 60h10M36 55v10" style="stroke:var(--warn);stroke-width:1.6;fill:none"/>
+      <text class="s" x="36" y="88" text-anchor="middle" style="fill:var(--warn)">공격자</text>
+      <path class="ar" d="M36 96v316" style="stroke:var(--warn);stroke-dasharray:4 4"/>
+      <path class="ar" d="M30 404l6 10 6-10" style="stroke:var(--warn)"/>
+
+      <!-- 인터넷 -->
+      <rect x="70" y="36" width="570" height="38" rx="6" style="fill:none;stroke:var(--line2);stroke-width:1;stroke-dasharray:5 4"/>
+      <text class="lb" x="84" y="60">인터넷 · 거래처 · 재택근무 — 바깥</text>
+      <text class="m" x="500" y="60">여기는 우리 통제 밖</text>
+
+      <!-- ① 경계 -->
+      <rect x="70" y="86" width="570" height="52" rx="7" style="fill:var(--wd-f)"/>
+      <text class="b" x="84" y="108" style="font-size:13.5px;fill:var(--wd)">① 경계 — 정문 경비</text>
+      <text class="s" x="84" y="126">들어오고 나가는 데이터를 검사해 공격 패턴이면 끊는다</text>
+      <text class="m" x="392" y="108" style="fill:var(--wd)">Firewall · IPS · VPN · WAF</text>
+      <text class="m" x="392" y="126">윈스 · 엑스게이트 · 모니터랩</text>
+
+      <!-- ② 접근 -->
+      <rect x="70" y="146" width="570" height="52" rx="7" style="fill:var(--wd-f)"/>
+      <text class="b" x="84" y="168" style="font-size:13.5px;fill:var(--wd)">② 접근 — "이 기기 들어와도 돼?"</text>
+      <text class="s" x="84" y="186">허가된 장비인지, 보안 설정을 지켰는지 보고 아니면 차단</text>
+      <text class="m" x="392" y="168" style="fill:var(--wd)">NAC · ZTNA · MFA</text>
+      <text class="m" x="392" y="186">지니언스 · 수산아이앤티</text>
+
+      <!-- ③ 단말 -->
+      <rect x="70" y="206" width="570" height="52" rx="7" style="fill:var(--wl-f)"/>
+      <text class="b" x="84" y="228" style="font-size:13.5px;fill:var(--wl)">③ 단말 — "이 PC가 이상행동 하나?"</text>
+      <text class="s" x="84" y="246">PC 안에서 벌어지는 일을 계속 기록하고 수상하면 격리</text>
+      <text class="m" x="392" y="228" style="fill:var(--wl)">AV · EPP · EDR · XDR</text>
+      <text class="m" x="392" y="246">안랩 · 지니언스</text>
+
+      <!-- ④ 시스템 -->
+      <rect x="70" y="266" width="570" height="52" rx="7" style="fill:var(--wl-f)"/>
+      <text class="b" x="84" y="288" style="font-size:13.5px;fill:var(--wl)">④ 시스템 · 업무 — 사무실 문마다 열쇠</text>
+      <text class="s" x="84" y="306">서버와 ERP에서 "누가 무엇까지 할 수 있는지"를 운영체제 단계에서 제한</text>
+      <text class="m" x="392" y="288" style="fill:var(--wl)">Secure OS · PAM</text>
+      <text class="m" x="392" y="306">시큐브 · SGA솔루션즈</text>
+
+      <!-- ⑤ 데이터 -->
+      <rect x="70" y="326" width="570" height="52" rx="7" style="fill:var(--wl)"/>
+      <text class="b ob" x="84" y="348" style="font-size:13.5px">⑤ 데이터 — 금고 안의 서류 자체</text>
+      <text class="ob" x="84" y="366" style="font-size:10.5px;opacity:.9">파일을 들고 나가도 열리지 않게 문서 자체를 잠근다</text>
+      <text class="m ob" x="392" y="348">DRM · DLP · DSPM</text>
+      <text class="m ob" x="392" y="366" style="opacity:.9">파수AI · 소프트캠프 · 케이사인</text>
+
+      <!-- ⑥ 암호 -->
+      <rect x="70" y="386" width="570" height="52" rx="7" style="fill:var(--st-f)"/>
+      <text class="b" x="84" y="408" style="font-size:13.5px;fill:var(--st)">⑥ 암호 — 자물쇠 그 자체</text>
+      <text class="s" x="84" y="426">위 다섯 층이 쓰는 열쇠·인증서를 만들고, 양자컴퓨터 대비로 교체한다</text>
+      <text class="m" x="392" y="408" style="fill:var(--st)">PKI · PQC · PUF · QRNG</text>
+      <text class="m" x="392" y="426">아이씨티케이 · 드림시큐리티</text>
+
+      <!-- 관제 세로 -->
+      <rect x="660" y="86" width="240" height="352" rx="7" style="fill:var(--cz-f)"/>
+      <text class="b" x="674" y="110" style="font-size:13.5px;fill:var(--cz)">전 층 감시 — 관제실</text>
+      <text class="s" x="674" y="130">①~⑥에서 올라온 로그와</text>
+      <text class="s" x="674" y="146">경보를 한곳에 모아 본다.</text>
+      <text class="s" x="674" y="162">사람이 다 못 보니 자동으로</text>
+      <text class="s" x="674" y="178">격리·차단까지 돌린다.</text>
+      <text class="m" x="674" y="206" style="fill:var(--cz)">SIEM · SOAR · SOC</text>
+      <text class="m" x="674" y="224">이글루 · 안랩</text>
+      <text class="m" x="674" y="256" style="fill:var(--cz)">MSS · MDR — 대행</text>
+      <text class="m" x="674" y="274">싸이버원</text>
+      <text class="m" x="674" y="306" style="fill:var(--cz)">CTI — 외부 정보</text>
+      <text class="m" x="674" y="324">에스투더블유 · 샌즈랩</text>
+      <path class="ar" d="M646 262h10M646 262l-6-5M646 262l-6 5" style="stroke:var(--cz)"/>
+      <text class="s" x="674" y="368" style="fill:var(--cz)">여기는 제품이 아니라</text>
+      <text class="s" x="674" y="384" style="fill:var(--cz)">사람·운영을 파는 칸입니다.</text>
+    </svg>
+    </div>
+    <figcaption><b>층마다 다른 질문을 던집니다.</b> ① 이 트래픽 괜찮나 → ② 이 기기 괜찮나 → ③ 이 PC 괜찮나 → ④ 이 계정 권한 괜찮나 → ⑤ 이 파일 나가도 되나. 한 층이 뚫려도 다음 층이 남는 구조를 <b>심층방어</b>라 부릅니다. 오른쪽 관제는 층이 아니라 <b>전 층을 가로질러</b> 보는 자리라 따로 그렸습니다.</figcaption>
+  </figure>
+
+  <div class="body">
+    <h3>바깥 벽에 난 창문 — 웹과 메일</h3>
+    <p>층 그림에는 한 가지가 빠져 있습니다. <b>홈페이지와 메일은 원래 바깥에서 들어오게 만든 창문</b>입니다. 막으면 사업이 안 되니 끊을 수 없고, 그래서 공격의 대부분이 이 둘로 들어옵니다.</p>
+  </div>
+
+  <div class="cards c2">
+    <div class="card wd"><h4>웹 · API — 열어 둬야 하는 창문</h4><p>쇼핑몰·민원창구는 누구나 들어오게 열려 있습니다. 그래서 <b>들어온 요청이 정상 주문인지 공격인지</b>를 그 자리에서 가려야 합니다.<br><span class="mn" style="color:var(--wd)">WAF · WAAP · SASE</span><br><span class="mn">모니터랩 · 파이오링크 · 플랜티넷</span></p></div>
+    <div class="card wl"><h4>메일 · 첨부파일 — 사람이 직접 여는 문</h4><p>직원이 스스로 첨부파일을 엽니다. 그래서 <b>열기 전에 파일을 분해해 보거나, 아예 안전한 사본으로 바꿔서</b> 전달합니다(CDR).<br><span class="mn" style="color:var(--wl)">Mail Security · CDR</span><br><span class="mn">시큐레터 · 지란지교시큐리티</span></p></div>
+  </div>
+
+  <div class="note"><b>한국 보안 산업은 이 층들이 제각기 다른 회사 소유입니다.</b> 미국은 팔로알토·크라우드스트라이크처럼 한 회사가 여러 층을 묶어 파는 플랫폼 경쟁으로 갔는데, 국내는 층별로 1~3곳씩 쪼개져 있습니다. 여러 층을 동시에 가진 곳은 <b>안랩</b>(단말+경계+관제)과 <b>지니언스</b>(접근+단말) 둘 정도입니다. 종목을 볼 때 <b>"이 회사는 몇 층을 들고 있나"</b>가 그래서 중요합니다. <span class="tag t-n">판단</span></div>
+</section>
+<section id="c3">
+  <div class="sh"><span class="num">03</span><h2>신원 · 인증 — "당신 누구세요?"</h2></div>
+  <p class="lede">모든 보안의 출발점입니다. 들어오려는 사람이 본인인지 확인하고(인증), 어디까지 들어갈 수 있는지 정합니다(권한). 여기가 틀리면 아래 모든 층이 무의미합니다.</p>
+
+  <div class="body">
+    <h3>쉬운 비유</h3>
+    <p>건물 1층 <b>접수대</b>입니다. 신분증을 보고(인증), 방문증에 "3층까지"라고 적어 줍니다(권한). 그리고 신분증이 위조인지 확인하려면 <b>발급기관에 조회</b>해야 하는데, 그 발급기관 역할을 하는 게 인증서 체계(PKI)입니다.</p>
+  </div>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th><th>비유</th></tr>
+    <tr><td class="k">IAM</td><td>Identity and Access Management</td><td>신원 · 접근권한 관리</td><td>누구에게 어느 층 방문증을 줄지 관리하는 대장</td></tr>
+    <tr><td class="k">MFA</td><td>Multi-Factor Authentication</td><td>다중요소 인증</td><td>신분증 + 지문 둘 다 확인</td></tr>
+    <tr><td class="k">OTP</td><td>One-Time Password</td><td>일회용 비밀번호</td><td>30초마다 바뀌는 임시 출입번호</td></tr>
+    <tr><td class="k">FIDO</td><td>Fast Identity Online</td><td>비밀번호 없는 인증 국제표준</td><td>비밀번호를 아예 안 쓰고 지문·얼굴로만</td></tr>
+    <tr><td class="k">PKI</td><td>Public Key Infrastructure</td><td>공개키 기반구조 — 인증서 체계</td><td>신분증을 발급하고 위조를 판별하는 기관망</td></tr>
+    <tr><td class="k">DID</td><td>Decentralized Identifier</td><td>분산신원증명</td><td>신분증을 발급기관이 아니라 <b>내 지갑</b>에 보관</td></tr>
+  </table>
+  </div>
+
+  <div class="note"><b>MFA는 2026년부터 공공에서 규정입니다.</b> 「국가사이버보안기본지침」이 원격근무(제59조④3호)와 관리자 권한(제76조④)에 다중인증을 명시했습니다. 권고가 아니라 조문에 들어갔다는 점이 03장에서 가장 중요한 사실입니다. <span class="tag t-st">확인</span></div>
+
+  <h3>국내 상장사 — 어디가 뭘 하나</h3>
+  <div class="tw">
+  <table>
+    <tr><th>회사</th><th>자리</th><th>고객</th><th>봐야 할 것</th></tr>
+    <tr><td class="k">라온시큐어</td><td>FIDO · DID · 모바일 신분증</td><td>정부(모바일 운전면허증) · 금융</td><td>공공 레퍼런스가 매출로 이어지는 속도</td></tr>
+    <tr><td class="k">아톤</td><td>mOTP · 금융 모바일 인증 · SE</td><td>은행 · 증권 앱</td><td>금융사 앱 교체 주기에 매출이 묶임</td></tr>
+    <tr><td class="k">드림시큐리티</td><td>PKI · 전자서명 · 본인확인 · PQC</td><td>공공 · 통신 · 금융</td><td>본인확인기관 사업의 경쟁 구도</td></tr>
+    <tr><td class="k">한국정보인증</td><td>공인(공동)인증서 · PKI</td><td>기업 · 공공</td><td>인증서 시장이 민간 간편인증으로 넘어간 영향</td></tr>
+    <tr><td class="k">한국전자인증</td><td>인증서 · 글로벌 SSL · FIDO</td><td>기업 · 쇼핑몰</td><td>SSL 인증서 유통 마진</td></tr>
+    <tr><td class="k">이니텍</td><td>정보보안 · 인증 · 금융 솔루션</td><td>금융(KB 계열)</td><td>계열 물량 비중</td></tr>
+    <tr><td class="k">한컴위드</td><td>전자상거래 보안 · 전자서명</td><td>기업 · 공공</td><td>연결 자본이 시총의 4.5배 — 지주 구조</td></tr>
+    <tr><td class="k">인포바인</td><td>휴대폰 인증서 보관(UBIKey)</td><td>통신사 · 금융</td><td>인증서 보관 수요 자체의 감소</td></tr>
+    <tr><td class="k">아이티센피엔에스</td><td>모바일 보안 · 생체인증 전자서명</td><td>금융</td><td>구 사명 <b>시큐센</b> — 아이티센 그룹 편입</td></tr>
+    <tr><td class="k">이크레더블</td><td>전자신용인증</td><td>기업 신용조회</td><td>보안이 아니라 <b>신용평가 인접</b></td></tr>
+  </table>
+  </div>
+  <div class="warnbox"><b>"인증" 한 단어에 두 사업이 섞여 있습니다.</b> ① 사람·기기를 확인하는 <b>보안 인증</b>(라온시큐어·아톤)과 ② 서류·자격을 증명하는 <b>증명서 발급</b>(이크레더블, 디티앤씨의 전기전자 규격 인증) 사업은 전혀 다릅니다. 이름이 비슷해 테마로 묶일 때가 있는데 돈 버는 방식이 다릅니다. <span class="tag t-n">판단</span></div>
+</section>
+
+<section id="c4">
+  <div class="sh"><span class="num">04</span><h2>네트워크 · 제로트러스트</h2></div>
+  <p class="lede">전통 보안은 "담을 높게 쌓고 정문만 지킨다"였습니다. 재택근무와 클라우드가 늘자 지킬 담 자체가 사라졌습니다. 그래서 나온 원칙이 <b>제로트러스트</b>입니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 300" role="img" aria-label="경계 방어와 제로트러스트 비교">
+      <text class="ti" x="18" y="20">예전 — 경계 방어(Castle &amp; Moat)</text>
+      <text class="ti" x="500" y="20">지금 — 제로트러스트(Zero Trust)</text>
+
+      <rect x="40" y="44" width="400" height="200" rx="10" style="fill:var(--surf2);stroke:var(--line2);stroke-width:1.5"/>
+      <rect x="40" y="44" width="400" height="26" rx="10" style="fill:var(--wd)"/>
+      <text class="b ob" x="240" y="62" text-anchor="middle" style="font-size:12px">방화벽 · VPN — 정문</text>
+      <text class="lb" x="240" y="104" text-anchor="middle">한 번 들어오면</text>
+      <text class="b" x="240" y="132" text-anchor="middle" style="font-size:15px;fill:var(--wd)">내부는 다 신뢰</text>
+      <rect x="80" y="152" width="74" height="30" rx="5" style="fill:var(--surf)"/><text class="s" x="117" y="172" text-anchor="middle">직원 PC</text>
+      <rect x="170" y="152" width="74" height="30" rx="5" style="fill:var(--surf)"/><text class="s" x="207" y="172" text-anchor="middle">파일서버</text>
+      <rect x="260" y="152" width="74" height="30" rx="5" style="fill:var(--surf)"/><text class="s" x="297" y="172" text-anchor="middle">인사DB</text>
+      <rect x="350" y="152" width="60" height="30" rx="5" style="fill:var(--surf)"/><text class="s" x="380" y="172" text-anchor="middle">회계</text>
+      <path class="ar" d="M117 190v14h263v-14" style="stroke:var(--warn);stroke-dasharray:3 3"/>
+      <text class="s" x="240" y="222" text-anchor="middle" style="fill:var(--warn)">한 대만 뚫리면 옆으로 다 번진다 (Lateral Movement)</text>
+
+      <rect x="500" y="44" width="400" height="200" rx="10" style="fill:none;stroke:var(--line2);stroke-width:1.5;stroke-dasharray:5 4"/>
+      <text class="lb" x="700" y="68" text-anchor="middle">담이 없다 — 접속할 때마다 매번 검사</text>
+      <rect x="520" y="86" width="86" height="44" rx="6" style="fill:var(--surf)"/><text class="s" x="563" y="105" text-anchor="middle">사용자</text><text class="s" x="563" y="120" text-anchor="middle">본인 맞나</text>
+      <rect x="520" y="140" width="86" height="44" rx="6" style="fill:var(--surf)"/><text class="s" x="563" y="159" text-anchor="middle">기기</text><text class="s" x="563" y="174" text-anchor="middle">규정 지켰나</text>
+      <rect x="520" y="194" width="86" height="40" rx="6" style="fill:var(--surf)"/><text class="s" x="563" y="211" text-anchor="middle">상황</text><text class="s" x="563" y="226" text-anchor="middle">위치·시간</text>
+      <path class="ar" d="M612 108h44M612 162h44M612 214h44"/>
+      <rect x="658" y="104" width="92" height="112" rx="7" style="fill:var(--wd)"/>
+      <text class="b ob" x="704" y="148" text-anchor="middle" style="font-size:11.5px">정책 판정</text>
+      <text class="ob" x="704" y="166" text-anchor="middle" style="font-size:10px;opacity:.9">매 요청마다</text>
+      <path class="ar" d="M754 160h38" style="stroke:var(--wd)"/><path class="ar" d="M786 155l6 5-6 5" style="stroke:var(--wd)"/>
+      <rect x="798" y="122" width="88" height="34" rx="5" style="fill:var(--wl-f)"/><text class="s" x="842" y="143" text-anchor="middle" style="fill:var(--wl)">이 앱만 허용</text>
+      <rect x="798" y="164" width="88" height="34" rx="5" style="fill:var(--surf2)"/><text class="s" x="842" y="185" text-anchor="middle">나머지 차단</text>
+      <text class="s" x="700" y="268" text-anchor="middle">사내망 전체를 열지 않고 <tspan style="fill:var(--wd)">필요한 업무 하나만</tspan> 최소권한으로 — 이것이 ZTNA</text>
+    </svg>
+    </div>
+    <figcaption>왼쪽의 문제는 <b>"한 번 통과하면 끝"</b>이라는 점입니다. 직원 PC 한 대가 감염되면 그 PC가 내부에서 인사DB·회계로 옮겨 다닙니다(측면 이동). 오른쪽은 <b>접속 요청마다 사용자·기기·상황을 다시 보고, 통과해도 필요한 앱 하나만</b> 열어 줍니다.</figcaption>
+  </figure>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th><th>국내 상장사</th></tr>
+    <tr><td class="k">Firewall</td><td>Firewall</td><td>방화벽 — 출입구 검문소</td><td>윈스 · 엑스게이트</td></tr>
+    <tr><td class="k">IPS</td><td>Intrusion Prevention System</td><td>침입방지 — 공격 패턴이면 바로 끊음</td><td>윈스</td></tr>
+    <tr><td class="k">VPN</td><td>Virtual Private Network</td><td>가상사설망 — 인터넷 위의 암호 터널</td><td>엑스게이트</td></tr>
+    <tr><td class="k">NAC</td><td>Network Access Control</td><td>망 접근제어 — 기기 출입검사</td><td>지니언스 · 수산아이앤티</td></tr>
+    <tr><td class="k">ZTNA</td><td>Zero Trust Network Access</td><td>필요한 업무만 최소권한으로 허용</td><td>지니언스 · 모니터랩</td></tr>
+    <tr><td class="k">WAF</td><td>Web Application Firewall</td><td>웹 전용 방화벽</td><td>모니터랩 · 파이오링크</td></tr>
+    <tr><td class="k">WAAP</td><td>Web Application and API Protection</td><td>웹 + API + 봇까지 넓힌 것</td><td>모니터랩</td></tr>
+    <tr><td class="k">SSE</td><td>Security Service Edge</td><td>보안 기능을 클라우드에서 서비스로</td><td>모니터랩</td></tr>
+    <tr><td class="k">SASE</td><td>Secure Access Service Edge</td><td>망 연결 + 클라우드 보안을 한 묶음으로</td><td>모니터랩</td></tr>
+    <tr><td class="k">ADC</td><td>Application Delivery Controller</td><td>서버 부하 분산 — 보안 겸용 스위치</td><td>파이오링크</td></tr>
+  </table>
+  </div>
+
+  <div class="warnbox"><b>윈스가 빠지면 국내 네트워크 보안 지도가 성립하지 않습니다.</b> IPS와 안티DDoS 장비에서 국내 1위이고 일본 수출 비중이 큽니다. 상장명은 <b>윈스</b>이지만 일부 시세 데이터에 구 사명 <b>윈스테크넷</b>이 남아 있습니다. <span class="tag t-n">참고</span></div>
+  <div class="note"><b>제로트러스트는 제품이 아니라 설계 원칙입니다.</b> "제로트러스트 제품을 샀다"는 말은 성립하지 않습니다. NAC·MFA·마이크로세그멘테이션·로그 수집을 조합해 만드는 상태입니다. 그래서 이 테마는 <b>특정 제품 매출</b>보다 <b>여러 칸에 걸친 교체 수요</b>로 나타납니다. <span class="tag t-n">판단</span></div>
+</section>
+<section id="c5">
+  <div class="sh"><span class="num">05</span><h2>엔드포인트 — 백신에서 XDR까지</h2></div>
+  <p class="lede">Endpoint(엔드포인트)는 PC·노트북·휴대폰·서버처럼 <b>망의 끝단에 있는 기기</b>입니다. 이 영역은 20년 동안 네 단계로 진화했고, 네 단계가 모두 아직 팔립니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 320" role="img" aria-label="엔드포인트 보안 진화 — AV, EPP, EDR, XDR 네 단계 계단">
+      <text class="ti" x="18" y="20">네 단계 — 막는 것에서 보는 것으로, PC 하나에서 회사 전체로</text>
+      <line class="gl" x1="40" y1="258" x2="900" y2="258"/>
+
+      <rect x="56" y="200" width="180" height="58" rx="5" style="fill:var(--surf2)"/>
+      <text class="b" x="70" y="222" style="font-size:13px">AV — 백신</text>
+      <text class="s" x="70" y="240">알려진 악성코드 목록과 대조</text>
+      <text class="m" x="70" y="192">1세대 · 알려진 것만</text>
+
+      <rect x="258" y="156" width="180" height="102" rx="5" style="fill:var(--wd-f)"/>
+      <text class="b" x="272" y="178" style="font-size:13px;fill:var(--wd)">EPP — 예방 묶음</text>
+      <text class="s" x="272" y="196">백신 + 방화벽 + 매체제어</text>
+      <text class="s" x="272" y="212">+ 패치관리를 한 통에</text>
+      <text class="m" x="272" y="148">2세대 · 예방 기능 통합</text>
+
+      <rect x="460" y="100" width="180" height="158" rx="5" style="fill:var(--wl-f)"/>
+      <text class="b" x="474" y="122" style="font-size:13px;fill:var(--wl)">EDR — 행동 기록·대응</text>
+      <text class="s" x="474" y="140">PC가 한 일을 전부 기록</text>
+      <text class="s" x="474" y="156">알려지지 않은 공격도</text>
+      <text class="s" x="474" y="172">행동이 수상하면 잡는다</text>
+      <text class="s" x="474" y="188">→ 원격 격리까지</text>
+      <text class="m" x="474" y="92">3세대 · 모르는 공격도</text>
+
+      <rect x="662" y="44" width="200" height="214" rx="5" style="fill:var(--wl)"/>
+      <text class="b ob" x="676" y="66" style="font-size:13px">XDR — 전사 통합</text>
+      <text class="ob" x="676" y="84" style="font-size:10.5px;opacity:.92">PC만 보지 않는다.</text>
+      <text class="ob" x="676" y="100" style="font-size:10.5px;opacity:.92">네트워크 · 클라우드 ·</text>
+      <text class="ob" x="676" y="116" style="font-size:10.5px;opacity:.92">메일 · 서버 로그를 묶어</text>
+      <text class="ob" x="676" y="132" style="font-size:10.5px;opacity:.92">하나의 사건으로 잇는다</text>
+      <text class="ob" x="676" y="160" style="font-size:10.5px;opacity:.92">"메일로 들어와 PC를 거쳐</text>
+      <text class="ob" x="676" y="176" style="font-size:10.5px;opacity:.92">서버로 갔다"를 한 줄로</text>
+      <text class="m" x="676" y="36" style="fill:var(--wl)">4세대 · 전 영역 연결</text>
+
+      <path class="ar" d="M240 229h14M442 207h14M644 179h14"/>
+      <text class="lb" x="56"  y="284">↑ 막는다(Prevent)</text>
+      <text class="lb" x="662" y="284">↑ 본다 · 잇는다(Detect &amp; Correlate)</text>
+      <text class="s" x="56"  y="304">국내 — 안랩(전 단계) · 지니언스(EDR)</text>
+      <text class="s" x="662" y="304">관제(08장)와 경계가 흐려지는 지점</text>
+    </svg>
+    </div>
+    <figcaption><b>EDR이 분기점입니다.</b> 그 전까지는 "알려진 나쁜 것을 막는" 일이었고, EDR부터는 "일단 다 기록하고 나중에 수상한 패턴을 찾는" 일로 바뀌었습니다. 그래서 EDR은 데이터가 쌓이고, 쌓인 데이터를 보려면 사람이 필요해지고, 사람이 없는 회사는 <b>MDR</b>(대행 서비스, 08장)을 사게 됩니다.</figcaption>
+  </figure>
+
+  <div class="note"><b>XDR과 SIEM은 결국 같은 자리에서 만납니다.</b> XDR은 단말에서 출발해 전사로 넓힌 것이고, SIEM(08장)은 로그에서 출발해 단말로 내려온 것입니다. 안랩은 양쪽(EDR·XDR·관제)을, 이글루는 SIEM 쪽에서 XDR로 올라옵니다. <span class="tag t-n">판단</span></div>
+
+  <div class="body">
+    <h3>국내 구도</h3>
+    <p><b>안랩</b>은 국내 유일하게 백신·EPP·EDR·XDR·관제까지 전 단계를 들고 있는 종합보안 회사입니다. 시가총액도 보안 상장사 중 사이버보안 1위입니다(에스원이 더 크지만 물리보안입니다). <b>지니언스</b>는 NAC(04장)에서 출발해 EDR로 올라왔고, "망에 붙는 순간부터 PC 안까지" 한 줄로 보는 조합이 강점입니다.</p>
+  </div>
+</section>
+
+<section id="c6">
+  <div class="sh"><span class="num">06</span><h2>데이터 · 문서 — 들고 나가도 안 열리게</h2></div>
+  <p class="lede">앞의 층들은 모두 <b>사람과 기기</b>를 통제합니다. 이 층은 다릅니다. <b>파일 자체</b>를 잠가 둡니다. 들고 나가는 걸 못 막더라도, 나간 파일이 안 열리면 됩니다.</p>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th><th>비유</th><th>국내 상장사</th></tr>
+    <tr><td class="k">DRM</td><td>Digital Rights Management</td><td>문서 자체에 권한을 심음</td><td>복사기에 안 걸리는 서류</td><td>파수AI · 소프트캠프</td></tr>
+    <tr><td class="k">DLP</td><td>Data Loss Prevention</td><td>나가려는 민감정보를 잡아 차단</td><td>퇴근길 가방 검사</td><td>파수AI · 시큐브</td></tr>
+    <tr><td class="k">DSPM</td><td>Data Security Posture Management</td><td>중요 데이터가 어디 있고 누가 열 수 있나 상시 점검</td><td>금고 재물조사</td><td>파수AI</td></tr>
+    <tr><td class="k">DB 암호화</td><td>Database Encryption</td><td>DB에 담긴 값 자체를 암호로 저장</td><td>장부를 암호로 적기</td><td>케이사인 · 파라택시스이더리움</td></tr>
+    <tr><td class="k">문서중앙화</td><td>ECM / Document Centralization</td><td>PC에 파일을 안 두고 서버에만 둠</td><td>서류를 책상이 아니라 문서고에</td><td>지란지교시큐리티</td></tr>
+    <tr><td class="k">CDR</td><td>Content Disarm &amp; Reconstruction</td><td>첨부파일을 분해해 안전한 사본으로 재조립</td><td>소포를 열어 내용만 새 상자에</td><td>시큐레터 · 소프트캠프</td></tr>
+  </table>
+  </div>
+
+  <div class="note"><b>AI 시대에 이 칸의 질문이 바뀝니다.</b> 지금까지 데이터 보안은 "<b>사람이</b> 이 파일을 열어도 되나"였습니다. 사내에 AI 에이전트를 붙이면 "<b>이 AI가</b> 이 파일을 읽어도 되나"가 됩니다. 사람에게 쓰던 권한 체계를 AI에게 거는 일이고, 파수AI가 이 방향(Security for AI)을 말합니다. 다만 아직 매출로 확인되는 단계는 아닙니다. <span class="tag t-n">판단</span></div>
+
+  <div class="warnbox"><b>데이터 보안 칸에서 종목을 볼 때의 함정 — 사명 변경.</b> 이 칸에는 사명이 바뀐 곳이 둘 있습니다. <b>파수</b>는 <b>파수AI</b>로, DB 보안업체 <b>신시웨이</b>는 <b>파라택시스이더리움</b>으로 상장명이 바뀌었습니다. 뒤쪽은 사명만 보고는 보안업체인지 알 수 없는 경우라, 본업이 계속 DB 보안인지 사업보고서로 확인이 필요합니다. <span class="tag t-n">참고</span></div>
+</section>
+<section id="c7">
+  <div class="sh"><span class="num">07</span><h2>망연계 · N²SF — 등급이 다른 망 사이의 반출입구</h2></div>
+  <p class="lede">2026년 한국 보안 산업에서 가장 많은 돈이 움직이는 칸입니다. 공공기관의 망 구조를 규정이 직접 바꿨기 때문입니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 372" role="img" aria-label="N2SF 기밀·민감·공개 3등급 도메인과 망연계">
+      <text class="ti" x="18" y="20">N²SF — 정보의 중요도로 망을 셋으로 나눈다 (「국가사이버보안기본지침」 제2조 · 제39조의2~5)</text>
+
+      <rect x="26" y="40" width="262" height="186" rx="9" style="fill:var(--st-f);stroke:var(--st);stroke-width:1.6"/>
+      <text class="b" x="44" y="68" style="font-size:16px;fill:var(--st)">C — 기밀</text>
+      <text class="s" x="44" y="88">Classified</text>
+      <text class="lb" x="44" y="112">비밀 · 대외비, 그리고</text>
+      <text class="lb" x="44" y="130">그 주요 내용이 담긴 문구</text>
+      <text class="m" x="44" y="158" style="fill:var(--st)">기관이 직접 구축·운영</text>
+      <text class="m" x="44" y="176">하는 망 안에서만</text>
+      <text class="s" x="44" y="202">예 — 수사기록, 외교 전문,</text>
+      <text class="s" x="44" y="218">군 작전 자료</text>
+
+      <rect x="330" y="40" width="262" height="186" rx="9" style="fill:var(--wl-f);stroke:var(--wl);stroke-width:1.6"/>
+      <text class="b" x="348" y="68" style="font-size:16px;fill:var(--wl)">S — 민감</text>
+      <text class="s" x="348" y="88">Sensitive</text>
+      <text class="lb" x="348" y="112">정보공개법 제9조①</text>
+      <text class="lb" x="348" y="130">5~8호 비공개 대상 정보</text>
+      <text class="m" x="348" y="158" style="fill:var(--wl)">외부 클라우드 영역을</text>
+      <text class="m" x="348" y="176">포함해 처리 가능</text>
+      <text class="s" x="348" y="202">예 — 개인정보, 진행 중인</text>
+      <text class="s" x="348" y="218">의사결정 자료, 영업비밀</text>
+
+      <rect x="634" y="40" width="260" height="186" rx="9" style="fill:var(--wd-f);stroke:var(--wd);stroke-width:1.6"/>
+      <text class="b" x="652" y="68" style="font-size:16px;fill:var(--wd)">O — 공개</text>
+      <text class="s" x="652" y="88">Open</text>
+      <text class="lb" x="652" y="112">기밀·민감을 뺀</text>
+      <text class="lb" x="652" y="130">모든 업무정보</text>
+      <text class="m" x="652" y="158" style="fill:var(--wd)">상용 인터넷망 ·</text>
+      <text class="m" x="652" y="176">외부 클라우드 활용 가능</text>
+      <text class="s" x="652" y="202">예 — 공공데이터, 보도자료,</text>
+      <text class="s" x="652" y="218">공개 통계</text>
+
+      <!-- 망연계 게이트 -->
+      <rect x="292" y="116" width="34" height="34" rx="5" style="fill:var(--surf);stroke:var(--ink3);stroke-width:1.4"/>
+      <path d="M300 127h18M318 133h-18M312 122l6 5-6 5M306 128l-6 5 6 5" style="stroke:var(--ink2);stroke-width:1.3;fill:none"/>
+      <rect x="596" y="116" width="34" height="34" rx="5" style="fill:var(--surf);stroke:var(--ink3);stroke-width:1.4"/>
+      <path d="M604 127h18M622 133h-18M616 122l6 5-6 5M610 128l-6 5 6 5" style="stroke:var(--ink2);stroke-width:1.3;fill:none"/>
+      <text class="s" x="309" y="166" text-anchor="middle">망연계</text>
+      <text class="s" x="613" y="166" text-anchor="middle">망연계</text>
+
+      <!-- 아래: 종전 대비 -->
+      <text class="ti" x="18" y="266">종전 — 등급 없이 선 하나로 쪼갠다 (구 제40조, 2026.5.1 삭제)</text>
+      <rect x="26" y="280" width="420" height="40" rx="7" style="fill:var(--surf2)"/>
+      <text class="lb" x="46" y="305">업무망 — PC 한 대</text>
+      <rect x="474" y="280" width="420" height="40" rx="7" style="fill:var(--surf2)"/>
+      <text class="lb" x="494" y="305">인터넷망 — PC 또 한 대</text>
+      <path d="M460 272v56" style="stroke:var(--warn);stroke-width:2.4"/>
+      <text class="s" x="460" y="344" text-anchor="middle" style="fill:var(--warn)">물리적으로 끊는다 — 검사할 필요가 없는 대신 일을 하기가 불편하다</text>
+    </svg>
+    </div>
+    <figcaption><b>핵심은 "선을 하나 긋는 것"에서 "등급을 매기는 것"으로 바뀐 점입니다.</b> 아래 그림처럼 망을 두 개로 쪼개면 검사할 게 없지만 업무가 불편합니다. 위 그림처럼 세 등급으로 나누면 업무는 편해지지만 <b>등급 사이를 넘나드는 모든 데이터를 검사</b>해야 합니다. 그 검사 장치가 <b>망연계</b>이고, 그래서 이 칸에 돈이 몰립니다.</figcaption>
+  </figure>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th></tr>
+    <tr><td class="k">N²SF</td><td>National Network Security Framework</td><td>국가망보안체계 — 등급(C/S/O)별로 보안 강도를 달리 적용</td></tr>
+    <tr><td class="k">망연계</td><td>Network Interconnection</td><td>분리된 두 망 사이에서 허가된 데이터만 검사해 전달</td></tr>
+    <tr><td class="k">CDS</td><td>Cross Domain Solution</td><td>보안수준이 다른 영역 간 교환을 통제 — 망연계의 국제 용어</td></tr>
+    <tr><td class="k">망분리</td><td>Network Separation</td><td>업무망과 인터넷망을 아예 끊는 것 — 2026.5.1 일률 의무 삭제</td></tr>
+  </table>
+  </div>
+
+  <div class="note"><b>조문에 숨어 있는 완충장치 하나.</b> 제39조의3 제1항 단서는 「국가 망 보안체계 보안 가이드라인 1.0」의 통제 항목을 충족하면 <b>업무정보 등급보다 낮은 등급의 시스템에서도 처리할 수 있다</b>고 합니다. 즉 "통제를 잘 갖추면 더 편한 환경에서 일해도 된다"는 조건부 허용이고, 그 통제 항목을 파는 것이 보안 기업의 일입니다. <span class="tag t-st">확인</span></div>
+
+  <div class="warnbox"><b>민간 기업에도 협조 의무가 새로 생겼습니다 (제4조 제3항, 2026.5.1 신설).</b> 국가정보원장이 자료제출·사실조회를 요청하면 정당한 사유 없이는 응해야 하는 대상에 ① 정보화사업 수주 용역업체 ② 정보시스템·정보보호시스템 개발·제조·공급업체 ③ 클라우드 서비스 제공자 ④ 기간통신사업자 ⑤ 정보통신서비스 제공자가 들어갔습니다. 공공에 납품하는 보안 기업 전부가 여기에 해당합니다. 다만 "정당한 사유"의 기준과 제출 범위, 미협조 제재의 근거는 조문에 명시돼 있지 않습니다. <span class="tag t-st">확인</span></div>
+
+  <div class="body">
+    <h3>국내 구도</h3>
+    <p>망연계 칸의 국내 상장사는 <b>한싹</b>(사업 설명 자체가 "망간자료전송")과 <b>이노테나</b> 둘입니다. 비상장에 마크애니·지티플러스 등이 있어 상장 기준으로는 선택지가 좁습니다. 반면 이 규정은 망연계 한 칸만 바꾸지 않습니다 — MFA(03장) · EDR 연동(05·08장) · 클라우드 등재(f_cloud) · 데이터 등급 분류(06장)가 모두 같은 지침에 걸려 있습니다. <b>N²SF는 한 종목 테마가 아니라 여러 칸에 동시에 걸리는 발주</b>입니다.</p>
+  </div>
+</section>
+
+<section id="c8">
+  <div class="sh"><span class="num">08</span><h2>관제 · 자동대응 — 전 층을 보는 자리</h2></div>
+  <p class="lede">앞의 층들은 각자 자기 앞만 봅니다. 누군가는 전부를 모아 봐야 하는데, 사람이 보기엔 양이 너무 많습니다. 그래서 모으고(SIEM) 자동으로 대응하고(SOAR) 그래도 안 되면 남에게 맡깁니다(MSS·MDR).</p>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th><th>비유</th></tr>
+    <tr><td class="k">SOC</td><td>Security Operations Center</td><td>보안운영센터 — 24시간 감시하는 조직·공간</td><td>CCTV 통합관제실</td></tr>
+    <tr><td class="k">SIEM</td><td>Security Information and Event Management</td><td>흩어진 로그를 한곳에 모아 분석</td><td>건물 모든 카메라 화면을 한 벽에</td></tr>
+    <tr><td class="k">SOAR</td><td>Security Orchestration, Automation and Response</td><td>탐지 후 격리·차단·통보를 자동으로</td><td>경보 울리면 자동으로 문이 잠김</td></tr>
+    <tr><td class="k">MSS</td><td>Managed Security Service</td><td>고객 대신 보안을 운영해 줌</td><td>외부 경비업체에 위탁</td></tr>
+    <tr><td class="k">MDR</td><td>Managed Detection &amp; Response</td><td>EDR·XDR 경보를 전문가가 보고 대응까지</td><td>경비원이 화면만 보지 않고 직접 출동</td></tr>
+  </table>
+  </div>
+
+  <div class="note"><b>이 칸은 제품이 아니라 사람을 파는 칸입니다.</b> 그래서 손익 구조가 다릅니다. 솔루션 기업은 한 번 만든 제품을 여러 곳에 팔아 이익률이 높아지지만, 관제·대행은 고객이 늘면 <b>인건비도 같이 늡니다</b>. 매출 성장률만 보면 안 되고 <b>영업이익률이 같이 올라가는지</b>를 봐야 합니다. 그 지점이 AI 자동화(AI for Security)가 들어오는 자리입니다. <span class="tag t-n">판단</span></div>
+
+  <div class="body">
+    <h3>국내 구도</h3>
+    <p><b>이글루</b>는 SIEM·SOAR 국내 대표로, 공공·금융 관제 레퍼런스가 두텁습니다. 상장명이 <b>이글루</b>로, 구 사명 <b>이글루시큐리티 → 이글루코퍼레이션</b>을 거쳤습니다. <b>싸이버원</b>은 제품 없이 관제·컨설팅·운영대행만 하는 순수 서비스 회사입니다. <b>안랩</b>은 제품(05장)과 관제를 동시에 들고 있어, 자사 EDR 경보를 자사 관제로 받는 구조를 만들 수 있습니다.</p>
+  </div>
+</section>
+<section id="c9">
+  <div class="sh"><span class="num">09</span><h2>위협 인텔리전스 — 공격이 오기 전에 아는 일</h2></div>
+  <p class="lede">앞의 모든 층은 <b>공격이 도착한 뒤</b>에 작동합니다. 이 칸만 다릅니다. 해커 조직과 다크웹을 미리 들여다보고 "<b>누가, 어떤 방식으로, 어디를 노리는가</b>"를 먼저 알아냅니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 260" role="img" aria-label="공격 단계와 각 단계를 막는 기술, 그리고 CTI의 위치">
+      <text class="ti" x="18" y="20">공격은 한 방이 아니라 여섯 단계입니다 — 어느 단계에서 끊어도 막힙니다</text>
+      <text class="m" x="18" y="52" style="fill:var(--wl)">CTI — 이 단계보다 앞</text>
+      <rect x="18" y="62" width="150" height="56" rx="7" style="fill:var(--wl-f);stroke:var(--wl);stroke-width:1.4;stroke-dasharray:4 3"/>
+      <text class="s" x="32" y="82">해커 조직 · 다크웹 ·</text>
+      <text class="s" x="32" y="98">유출 계정 거래를 감시해</text>
+      <text class="s" x="32" y="114">공격 전에 경보</text>
+      <path class="ar" d="M172 90h24" style="stroke:var(--wl)"/><path class="ar" d="M190 85l6 5-6 5" style="stroke:var(--wl)"/>
+
+      <g>
+        <rect x="204" y="62" width="104" height="56" rx="6" style="fill:var(--surf2)"/>
+        <text class="b" x="256" y="84" text-anchor="middle" style="font-size:12px">① 정찰</text>
+        <text class="s" x="256" y="104" text-anchor="middle">대상 조사</text>
+        <rect x="316" y="62" width="104" height="56" rx="6" style="fill:var(--surf2)"/>
+        <text class="b" x="368" y="84" text-anchor="middle" style="font-size:12px">② 침투</text>
+        <text class="s" x="368" y="104" text-anchor="middle">메일 · 웹 취약점</text>
+        <rect x="428" y="62" width="104" height="56" rx="6" style="fill:var(--surf2)"/>
+        <text class="b" x="480" y="84" text-anchor="middle" style="font-size:12px">③ 설치</text>
+        <text class="s" x="480" y="104" text-anchor="middle">악성코드 심기</text>
+        <rect x="540" y="62" width="104" height="56" rx="6" style="fill:var(--surf2)"/>
+        <text class="b" x="592" y="84" text-anchor="middle" style="font-size:12px">④ 명령·제어</text>
+        <text class="s" x="592" y="104" text-anchor="middle">밖에서 조종</text>
+        <rect x="652" y="62" width="104" height="56" rx="6" style="fill:var(--surf2)"/>
+        <text class="b" x="704" y="84" text-anchor="middle" style="font-size:12px">⑤ 내부 이동</text>
+        <text class="s" x="704" y="104" text-anchor="middle">옆 서버로</text>
+        <rect x="764" y="62" width="132" height="56" rx="6" style="fill:var(--warn);opacity:.92"/>
+        <text class="b ob" x="830" y="84" text-anchor="middle" style="font-size:12px">⑥ 유출 · 암호화</text>
+        <text class="ob" x="830" y="104" text-anchor="middle" style="font-size:10.5px">데이터 탈취 · 랜섬</text>
+      </g>
+      <path class="ar" d="M310 90h4M422 90h4M534 90h4M646 90h4M758 90h4"/>
+
+      <text class="ti" x="18" y="156">각 단계를 끊는 칸</text>
+      <line class="gl" x1="204" y1="132" x2="896" y2="132"/>
+      <text class="m" x="256" y="178" text-anchor="middle" style="fill:var(--wd)">WAF</text>
+      <text class="m" x="368" y="178" text-anchor="middle" style="fill:var(--wd)">메일보안 · CDR</text>
+      <text class="m" x="480" y="178" text-anchor="middle" style="fill:var(--wl)">EDR</text>
+      <text class="m" x="592" y="178" text-anchor="middle" style="fill:var(--wd)">방화벽 · IPS</text>
+      <text class="m" x="704" y="178" text-anchor="middle" style="fill:var(--wd)">NAC · ZTNA</text>
+      <text class="m" x="830" y="178" text-anchor="middle" style="fill:var(--wl)">DLP · DRM</text>
+      <text class="s" x="256" y="200" text-anchor="middle">모니터랩</text>
+      <text class="s" x="368" y="200" text-anchor="middle">시큐레터</text>
+      <text class="s" x="480" y="200" text-anchor="middle">안랩 · 지니언스</text>
+      <text class="s" x="592" y="200" text-anchor="middle">윈스</text>
+      <text class="s" x="704" y="200" text-anchor="middle">지니언스</text>
+      <text class="s" x="830" y="200" text-anchor="middle">파수AI · 소프트캠프</text>
+      <rect x="204" y="220" width="692" height="28" rx="6" style="fill:var(--cz-f)"/>
+      <text class="m" x="550" y="239" text-anchor="middle" style="fill:var(--cz)">관제(SIEM · SOAR) — 여섯 단계의 흔적을 모아 하나의 사건으로 잇는다 · 이글루 · 안랩 · 싸이버원</text>
+    </svg>
+    </div>
+    <figcaption>이 그림이 <b>보안 제품이 왜 그렇게 많은지</b>를 설명합니다. 공격이 여섯 단계라서 막는 자리도 여섯 군데입니다. 하나로 다 막는 제품은 없고, 그래서 국내 보안 상장사가 칸별로 쪼개져 있습니다. <span class="src">단계 구분은 Lockheed Martin의 Cyber Kill Chain을 쉬운 말로 옮긴 것입니다.</span></figcaption>
+  </figure>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th></tr>
+    <tr><td class="k">CTI</td><td>Cyber Threat Intelligence</td><td>사이버 위협 정보분석 — 공격자 쪽을 조사하는 일</td></tr>
+    <tr><td class="k">APT</td><td>Advanced Persistent Threat</td><td>특정 기관을 장기간 집요하게 노리는 조직적 공격</td></tr>
+    <tr><td class="k">IoC</td><td>Indicator of Compromise</td><td>침해지표 — 악성 IP·도메인·파일 해시 같은 흔적 단서</td></tr>
+    <tr><td class="k">TTP</td><td>Tactics, Techniques and Procedures</td><td>공격자의 수법 — IoC보다 바꾸기 어려워 추적에 유용</td></tr>
+    <tr><td class="k">Dark Web</td><td>Dark Web</td><td>일반 검색에 안 잡히는 익명 거래망 — 유출 데이터가 팔리는 곳</td></tr>
+  </table>
+  </div>
+
+  <div class="body">
+    <h3>국내 구도 — 두 곳의 접근이 다릅니다</h3>
+    <p><b>에스투더블유</b>(상장명, 흔히 <b>S2W</b>)는 다크웹과 해커 조직의 <b>관계</b>를 추적합니다. 어떤 계정이 어디서 팔리고 어느 조직과 연결되는지를 그래프로 잇는 쪽입니다. <b>샌즈랩</b>은 악성코드 <b>샘플 자체</b>를 대량으로 모아 AI로 분석합니다. 둘 다 CTI로 묶이지만 모으는 원재료가 다릅니다.</p>
+  </div>
+  <div class="warnbox"><b>CTI는 "데이터를 모아 둔 양"이 진입장벽입니다.</b> 신규 업체가 돈으로 따라잡기 어려운 대신, 모은 데이터가 매출로 바뀌는 속도가 느립니다. 두 곳 모두 <b>공공·정부 수요에 크게 기대고 있어</b> 발주 시점에 실적이 출렁입니다. 분기 실적을 연간으로 늘려 보면 안 되는 종목들입니다. <span class="tag t-n">판단</span></div>
+</section>
+<section id="c10">
+  <div class="sh"><span class="num">10</span><h2>암호 · 양자 — 자물쇠 자체를 교체하는 일</h2></div>
+  <p class="lede">앞의 모든 층은 자물쇠가 튼튼하다고 가정합니다. 그런데 지금 쓰는 자물쇠(RSA·타원곡선)는 양자컴퓨터가 충분히 커지면 열립니다. 그래서 자물쇠를 전부 바꾸는 국가 사업이 돌아가고 있습니다.</p>
+
+  <div class="body">
+    <h3>왜 지금 바꾸는가 — "지금 훔쳐서 나중에 푼다"</h3>
+    <p>양자컴퓨터는 아직 암호를 못 깹니다. 그런데도 지금 바꾸는 이유는 <b>Harvest Now, Decrypt Later</b> 때문입니다. 공격자가 <b>오늘 암호화된 통신을 그대로 저장</b>해 두고, 양자컴퓨터가 생기는 날 한꺼번에 풉니다. 10년 뒤에도 비밀이어야 하는 자료(의료기록·외교문서·유전정보)는 <b>오늘 보낸 것이 이미 위험</b>합니다.</p>
+  </div>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 920 284" role="img" aria-label="양자내성암호 전환 일정 — 2023년 마스터플랜부터 2035년 전환 완료까지">
+      <text class="ti" x="18" y="20">양자내성암호(PQC) 전환 일정 — 한국과 미국</text>
+      <line class="gl" x1="40" y1="146" x2="896" y2="146" style="stroke:var(--line2);stroke-width:1.5"/>
+
+      <g>
+        <circle cx="96"  cy="146" r="5" style="fill:var(--st)"/>
+        <circle cx="258" cy="146" r="5" style="fill:var(--st)"/>
+        <circle cx="420" cy="146" r="7" style="fill:var(--wl)"/>
+        <circle cx="610" cy="146" r="5" style="fill:var(--ink3)"/>
+        <circle cx="856" cy="146" r="7" style="fill:var(--warn)"/>
+      </g>
+
+      <text class="m" x="96"  y="172" text-anchor="middle" style="fill:var(--st)">2023.07</text>
+      <text class="s" x="96"  y="192" text-anchor="middle">마스터플랜 발표</text>
+      <text class="s" x="96"  y="208" text-anchor="middle">국정원·과기정통부</text>
+      <text class="s" x="96"  y="224" text-anchor="middle">2035년 전환 목표</text>
+
+      <text class="m" x="258" y="172" text-anchor="middle" style="fill:var(--st)">2024.08</text>
+      <text class="s" x="258" y="192" text-anchor="middle">미국 NIST 표준 확정</text>
+      <text class="s" x="258" y="208" text-anchor="middle">ML-KEM · ML-DSA</text>
+      <text class="s" x="258" y="224" text-anchor="middle">SLH-DSA</text>
+
+      <text class="m" x="420" y="118" text-anchor="middle" style="fill:var(--wl)">2026.05.12</text>
+      <text class="s" x="420" y="98" text-anchor="middle">양자기술산업법 개정안</text>
+      <text class="s" x="420" y="82" text-anchor="middle">국무회의 통과 — 제18조의2</text>
+      <text class="s" x="420" y="66" text-anchor="middle">공공기관 양자보안체계 구축 의무</text>
+      <text class="s" x="420" y="46" text-anchor="middle" style="fill:var(--wl)">공포 후 6개월 → 2026년 11월경 시행</text>
+      <path class="ar" d="M420 139V128" style="stroke:var(--wl)"/>
+
+      <text class="m" x="610" y="172" text-anchor="middle">2030</text>
+      <text class="s" x="610" y="192" text-anchor="middle">미국 NIST IR 8547</text>
+      <text class="s" x="610" y="208" text-anchor="middle">RSA · ECC 비권장</text>
+      <text class="s" x="610" y="224" text-anchor="middle">연방 전환 목표(NSM-10)</text>
+
+      <text class="m" x="856" y="172" text-anchor="middle" style="fill:var(--warn)">2035</text>
+      <text class="s" x="856" y="192" text-anchor="middle">한국 전환 완료 시한</text>
+      <text class="s" x="856" y="208" text-anchor="middle">NIST 기준 RSA·ECC</text>
+      <text class="s" x="856" y="224" text-anchor="middle">사용 금지</text>
+
+      <rect x="40" y="248" width="856" height="28" rx="6" style="fill:var(--wl-f)"/>
+      <text class="m" x="468" y="267" text-anchor="middle" style="fill:var(--wl)">전환 의무 대상 603곳 — 공공기관 342 · 중앙행정기관 18 · 광역·기초 지자체 243</text>
+    </svg>
+    </div>
+    <figcaption><b>2026년 11월경이 이 칸의 변곡점입니다.</b> 그때까지 전환은 "마스터플랜에 따른 권고"였고, 그 뒤로는 <b>법에 따른 의무</b>가 됩니다. <span class="src">출처 — 국정원·과기정통부 합동 마스터플랜(2023.7) / 양자기술산업법 개정안 국무회의 통과(2026.5.12) / NIST IR 8547 / 전환 의무 대상 기관 수는 한국데이터경제신문(2026.9.15) 집계. <span class="tag t-st">확인</span></span></figcaption>
+  </figure>
+
+  <h3 id="kcmvp">⛔ 이 칸에서 가장 중요한 숫자 — 인증 3건</h3>
+  <p>PQC 제품을 공공기관에 납품하려면 <b>KCMVP</b>(Korea Cryptographic Module Validation Program, 암호모듈 검증제도) 인증이 필요합니다. 2026년 9월 기준 <b>PQC 적용 KCMVP 인증은 단 3건</b>입니다.</p>
+  <div class="tw">
+  <table>
+    <tr><th>인증 시점</th><th>기업</th><th>종목코드</th><th>비고</th></tr>
+    <tr><td class="n">2025.01</td><td class="k">한컴위드 <span class="tag t-wl">GPT 파일 누락</span></td><td class="n">054920</td><td>소프트포럼 암호모듈 기반 — 국내 PQC 1호</td></tr>
+    <tr><td class="n">2026.04</td><td class="k">엑스게이트</td><td class="n">356680</td><td>GPT 파일에 포함돼 있음</td></tr>
+    <tr><td class="n">2026.07</td><td class="k">아이티센피엔에스 <span class="tag t-wl">GPT 파일 누락</span></td><td class="n">232830</td><td>구 사명 시큐센</td></tr>
+  </table>
+  </div>
+  <div class="warnbox"><b>GPT 파일은 PQC 연결 기업으로 ICTK · 엑스게이트 · 드림시큐리티 · 아톤 · KCS 다섯 곳을 적었습니다.</b> 그런데 실제로 공공 납품의 관문인 KCMVP PQC 인증을 가진 세 곳 중 <b>두 곳(한컴위드 · 아이티센피엔에스)이 그 목록에 없고</b>, 목록에 있는 아이씨티케이·드림시큐리티·아톤·케이씨에스는 아직 인증이 확인되지 않습니다. 기술을 가진 것과 <b>공공에 팔 자격을 가진 것</b>은 다른 문제이고, 이 칸에서는 후자가 매출을 결정합니다. <span class="tag t-n">판단</span></div>
+  <div class="note"><b>병목이 곧 기회이기도 합니다.</b> 인증 1건에 수개월이 걸리는데 전환 대상이 603곳입니다. 공급이 수요를 못 따라가는 구조라, 인증을 먼저 받은 곳의 협상력이 높습니다. 다만 <b>국내 양자 전문인력은 200여 명 수준</b>이고, 4대 시중은행의 양자보안 IT 예산 비중은 <b>0.5% 미만</b>입니다 — 민간 수요는 아직 얇습니다. <span class="src">출처 — 한국데이터경제신문(2026.9.15), 펜타시큐리티 등 업계 인용.</span> <span class="tag t-n">참고</span></div>
+
+  <div class="tw">
+  <table>
+    <tr><th>약어</th><th>영문 풀네임</th><th>쉬운 뜻</th><th>어떤 회사인가</th></tr>
+    <tr><td class="k">PKI</td><td>Public Key Infrastructure</td><td>지금 쓰는 인증서 체계</td><td>드림시큐리티 · 한국정보인증 · 한국전자인증</td></tr>
+    <tr><td class="k">PQC</td><td>Post-Quantum Cryptography</td><td>양자컴퓨터로도 못 푸는 <b>수학</b> 암호 — 소프트웨어 교체</td><td>한컴위드 · 엑스게이트 · 아이티센피엔에스</td></tr>
+    <tr><td class="k">PUF</td><td>Physically Unclonable Function</td><td>칩마다 다른 <b>물리적 지문</b> — 복제 불가 열쇠</td><td>아이씨티케이 (보안 SW가 아니라 보안 반도체)</td></tr>
+    <tr><td class="k">QRNG</td><td>Quantum Random Number Generator</td><td>양자현상으로 진짜 난수를 만드는 <b>하드웨어</b></td><td>엑스게이트 · 케이씨에스</td></tr>
+    <tr><td class="k">QKD</td><td>Quantum Key Distribution</td><td>양자 특성으로 <b>열쇠를 전달</b> — 전용 광선로 필요</td><td>우리넷 · 우리로 (본업은 통신장비·광부품)</td></tr>
+    <tr><td class="k">KCMVP</td><td>Korea Cryptographic Module Validation Program</td><td>공공 납품용 암호모듈 검증 — <b>이게 있어야 팝니다</b></td><td>위 3곳만 PQC 인증 보유</td></tr>
+  </table>
+  </div>
+
+  <div class="note"><b>PQC와 QKD는 경쟁 기술이 아니라 다른 층입니다.</b> PQC는 소프트웨어 알고리즘을 바꾸는 일이라 기존 망에 패치로 들어갑니다. QKD는 <b>전용 광선로와 장비</b>가 필요해 통신사 백본에만 깔립니다. "양자보안"으로 묶이지만 PQC는 전 산업에 깔리고 QKD는 통신 인프라에만 깔립니다 — 시장 크기와 고객이 전혀 다릅니다. <span class="tag t-n">판단</span></div>
+</section>
+<section id="c11">
+  <div class="sh"><span class="num">11</span><h2>물리보안 — 시장의 62%인데 이야기에서 빠집니다</h2></div>
+  <p class="lede">"보안주"를 이야기할 때 거의 다루지 않지만, 국내 보안 시장의 <b>62%</b>는 물리보안입니다. 그리고 국내 보안 상장사 중 <b>시가총액 1위가 물리보안</b>입니다.</p>
+
+  <div class="cards c3">
+    <div class="card cz"><h4>출동경비 · 시설경비</h4><span class="big">3.9조</span><p>에스원 시가총액 — 보안 상장사 중 1위. 사이버보안 1위인 안랩(약 2.0조)의 두 배입니다. 사람이 출동하는 사업이라 반복 매출(월 구독)이 깔립니다.</p></div>
+    <div class="card cz"><h4>영상감시 — CCTV · 녹화기</h4><p>카메라와 저장장치를 만듭니다. 아이디스·인콘·코맥스·미래아이앤지·엑시큐어하이트론이 여기 있습니다. 중국 하이크비전·다화와 가격으로 정면 경쟁하는 영역이라 마진이 얇습니다.</p></div>
+    <div class="card cz"><h4>생체인식 — 지문 · 얼굴</h4><p>슈프리마·슈프리마에이치큐가 출입통제 단말에서 국내 대표입니다. 엑스페릭스는 수사·등록용 지문 기기, 유니온바이오메트릭스는 출입통제기를 만듭니다.</p></div>
+  </div>
+
+  <div class="note"><b>물리보안과 사이버보안의 경계가 영상 AI에서 흐려집니다.</b> CCTV가 화면만 저장하던 시절에는 완전히 다른 산업이었습니다. 지금은 카메라 영상에서 사람·차량·행동을 알아보는 AI가 붙으면서 <b>영상 데이터가 곧 개인정보</b>가 되고, 그 데이터를 지키는 문제가 사이버보안 쪽 숙제로 넘어옵니다. <b>이노뎁</b>이 이 경계에 서 있는 회사입니다. <span class="tag t-n">판단</span></div>
+
+  <div class="warnbox"><b>물리보안을 사이버보안과 같은 자로 재면 안 됩니다.</b> ① 성장률이 낮습니다(연 10% 대 14%). ② 하드웨어라서 원가·환율에 눌립니다. ③ 중국 업체와 가격 경쟁을 합니다. ④ 적자 비중이 높습니다 — 물리보안 12곳 중 <b>흑자가 4곳뿐</b>입니다(사이버보안은 42곳 중 28곳). peer 비교를 할 때 섞으면 중앙값이 망가지므로, <b>보안 peer 화면에서는 물리보안을 따로 묶어</b> 비교합니다. <span class="tag t-cz">데이터</span></div>
+
+  <div class="body">
+    <h3>위조방지 소재 — 가장 바깥의 변종</h3>
+    <p><b>나노실리칸첨단소재</b>는 특수 잉크·태그로 제품이 진짜인지 가리는 소재를 만듭니다. 소프트웨어도 장비도 아니고 <b>소재</b>라서 이 교과서의 다른 어느 칸과도 비교가 안 됩니다. "보안"이라는 단어 하나로 묶였을 뿐이라는 점을 분명히 해 둡니다.</p>
+  </div>
+</section>
+
+<section id="c12">
+  <div class="sh"><span class="num">12</span><h2>위치 지도 — 누가 어디 있나</h2></div>
+  <p class="lede">같은 "보안업체"라도 돈 버는 방식이 셋으로 갈립니다. <b>제품을 만들어 파는 곳</b>, <b>사람을 보내 운영해 주는 곳</b>, <b>칩·장비를 만드는 곳</b>. 이익률 구조가 전혀 다르므로 이 셋을 먼저 구분해야 합니다. <b>회사 이름을 누르면</b> 보안 peer 상대밸류로 넘어갑니다.</p>
+
+  <figure>
+    <div class="fig">
+    <svg viewBox="0 0 960 784" role="img" aria-label="국내 보안 상장사의 사업 모델 벤 다이어그램 — 소프트웨어 제품·서비스·하드웨어">
+      <text class="ti" x="16" y="20">사업 모델로 본 자리 — 겹치는 칸에 있는 회사가 이익률을 설계할 여지가 큽니다</text>
+      <circle cx="340" cy="258" r="224" style="fill:var(--wl);opacity:.10"/>
+      <circle cx="620" cy="258" r="224" style="fill:var(--cz);opacity:.10"/>
+      <circle cx="480" cy="524" r="224" style="fill:var(--wd);opacity:.10"/>
+      <circle cx="340" cy="258" r="224" style="fill:none;stroke:var(--wl);stroke-width:1.4"/>
+      <circle cx="620" cy="258" r="224" style="fill:none;stroke:var(--cz);stroke-width:1.4"/>
+      <circle cx="480" cy="524" r="224" style="fill:none;stroke:var(--wd);stroke-width:1.4"/>
+      <text class="b" x="150" y="64" text-anchor="middle" style="font-size:14px;fill:var(--wl)">소프트웨어 제품</text>
+      <text class="s" x="150" y="82" text-anchor="middle">한 번 만들어 여러 곳에</text>
+      <text class="s" x="150" y="98" text-anchor="middle">— 이익률이 높다</text>
+      <text class="b" x="812" y="64" text-anchor="middle" style="font-size:14px;fill:var(--cz)">서비스 · 운영</text>
+      <text class="s" x="812" y="82" text-anchor="middle">고객 늘면 사람도 늘어</text>
+      <text class="s" x="812" y="98" text-anchor="middle">— 매출은 안정적</text>
+      <text class="b" x="480" y="772" text-anchor="middle" style="font-size:14px;fill:var(--wd)">하드웨어 · 칩 · 장비 — 원가와 환율에 눌린다</text>
+      <text class="b" x="485.208" y="108" text-anchor="middle" style="font-size:11.5px;fill:var(--wl)">제품 + 서비스</text>
+      <text class="b" x="376.5" y="342" text-anchor="middle" style="font-size:11.5px;fill:var(--wl)">제품 + 하드웨어</text>
+      <text class="b" x="593.5" y="342" text-anchor="middle" style="font-size:11.5px;fill:var(--cz)">서비스 + 하드웨어</text>
+      <text class="b" x="480" y="312" text-anchor="middle" style="font-size:11.5px;fill:var(--st)">셋 다</text>
+      <text class="lb" x="240" y="136" text-anchor="middle">파라택시스이더리움</text>
+      <text class="lb" x="356" y="136" text-anchor="middle">지란지교시큐리티</text>
+      <text class="lb" x="195" y="157" text-anchor="middle">아우토크립트</text>
+      <text class="lb" x="275" y="157" text-anchor="middle">소프트캠프</text>
+      <text class="lb" x="343" y="157" text-anchor="middle">시큐레터</text>
+      <text class="lb" x="393" y="157" text-anchor="middle">한싹</text>
+      <text class="lb" x="180" y="178" text-anchor="middle">모니터랩</text>
+      <text class="lb" x="242" y="178" text-anchor="middle">케이사인</text>
+      <text class="lb" x="304" y="178" text-anchor="middle">이노테나</text>
+      <text class="lb" x="366" y="178" text-anchor="middle">플랜티넷</text>
+      <text class="lb" x="184.3" y="199" text-anchor="middle">인스피언</text>
+      <text class="lb" x="246.3" y="199" text-anchor="middle">인포바인</text>
+      <text class="lb" x="303" y="199" text-anchor="middle">파수AI</text>
+      <text class="lb" x="353.7" y="199" text-anchor="middle">시큐브</text>
+      <text class="lb" x="236" y="220" text-anchor="middle">카티스</text>
+      <text class="lb" x="286" y="220" text-anchor="middle">이니텍</text>
+      <text class="lb" x="480" y="126" text-anchor="middle">이글루</text>
+      <text class="lb" x="480" y="147" text-anchor="middle">에스투더블유</text>
+      <text class="lb" x="480" y="168" text-anchor="middle">한국정보인증</text>
+      <text class="lb" x="461" y="189" text-anchor="middle">한국전자인증</text>
+      <text class="lb" x="523" y="189" text-anchor="middle">안랩</text>
+      <text class="lb" x="455" y="210" text-anchor="middle">SGA솔루션즈</text>
+      <text class="lb" x="521.1" y="210" text-anchor="middle">샌즈랩</text>
+      <text class="lb" x="455" y="231" text-anchor="middle">라온시큐어</text>
+      <text class="lb" x="517" y="231" text-anchor="middle">이노뎁</text>
+      <text class="lb" x="480" y="252" text-anchor="middle">아톤</text>
+      <text class="lb" x="600" y="150" text-anchor="middle">에스피소프트</text>
+      <text class="lb" x="680" y="150" text-anchor="middle">에스에스알</text>
+      <text class="lb" x="754" y="150" text-anchor="middle">이크레더블</text>
+      <text class="lb" x="659" y="171" text-anchor="middle">싸이버원</text>
+      <text class="lb" x="715" y="171" text-anchor="middle">에스원</text>
+      <text class="lb" x="378" y="360" text-anchor="middle">엑스게이트</text>
+      <text class="lb" x="373" y="381" text-anchor="middle">수산아이앤티</text>
+      <text class="lb" x="342" y="402" text-anchor="middle">파이오링크</text>
+      <text class="lb" x="410" y="402" text-anchor="middle">지니언스</text>
+      <text class="lb" x="356" y="423" text-anchor="middle">네이블</text>
+      <text class="lb" x="400" y="423" text-anchor="middle">윈스</text>
+      <text class="lb" x="582" y="360" text-anchor="middle">오픈베이스</text>
+      <text class="lb" x="587" y="381" text-anchor="middle">아이티센씨티에스</text>
+      <text class="lb" x="587" y="402" text-anchor="middle">아이티센글로벌</text>
+      <text class="lb" x="542" y="423" text-anchor="middle">아이크래프트</text>
+      <text class="lb" x="628" y="423" text-anchor="middle">아이티센엔텍</text>
+      <text class="lb" x="567" y="444" text-anchor="middle">다우데이타</text>
+      <text class="lb" x="635" y="444" text-anchor="middle">인성정보</text>
+      <text class="lb" x="620" y="465" text-anchor="middle">링네트</text>
+      <text class="lb" x="480" y="330" text-anchor="middle">아이티센피엔에스</text>
+      <text class="lb" x="480" y="351" text-anchor="middle">드림시큐리티</text>
+      <text class="lb" x="480" y="372" text-anchor="middle">한컴위드</text>
+      <text class="lb" x="339" y="580" text-anchor="middle">유니온바이오메트릭스</text>
+      <text class="lb" x="467" y="580" text-anchor="middle">나노실리칸첨단소재</text>
+      <text class="lb" x="583" y="580" text-anchor="middle">슈프리마에이치큐</text>
+      <text class="lb" x="663" y="580" text-anchor="middle">라닉스</text>
+      <text class="lb" x="332" y="601" text-anchor="middle">엑시큐어하이트론</text>
+      <text class="lb" x="430" y="601" text-anchor="middle">아이씨티케이</text>
+      <text class="lb" x="516" y="601" text-anchor="middle">미래아이앤지</text>
+      <text class="lb" x="596" y="601" text-anchor="middle">유비벨록스</text>
+      <text class="lb" x="658" y="601" text-anchor="middle">코맥스</text>
+      <text class="lb" x="325" y="622" text-anchor="middle">엑스페릭스</text>
+      <text class="lb" x="399" y="622" text-anchor="middle">케이씨에스</text>
+      <text class="lb" x="467" y="622" text-anchor="middle">코나아이</text>
+      <text class="lb" x="529" y="622" text-anchor="middle">슈프리마</text>
+      <text class="lb" x="591" y="622" text-anchor="middle">아이디스</text>
+      <text class="lb" x="647" y="622" text-anchor="middle">우리넷</text>
+      <text class="lb" x="461" y="643" text-anchor="middle">우리로</text>
+      <text class="lb" x="505" y="643" text-anchor="middle">인콘</text>
+    </svg>
+    </div>
+    <figcaption><b>왼쪽 위로 갈수록 이익률이 높고, 오른쪽 위로 갈수록 매출이 안정적입니다.</b> 아래(하드웨어)는 원가와 환율에 눌립니다. 가운데 겹친 칸(안랩·이글루 등)이 유리한 이유는 <b>자사 제품에서 나온 경보를 자사 관제로 받아</b> 제품 매출과 운영 매출을 동시에 쌓을 수 있기 때문입니다. 자리 배정은 각 사 사업보고서의 사업 설명 기준이며, 주력이 바뀌면 위치도 바뀝니다. <span class="tag t-n">판단</span></figcaption>
+  </figure>
+
+  <h3>격자로 다시 보기 — 영역 × 시가총액</h3>
+  <div class="leg">
+    <span><i style="background:var(--wl)"></i> 순수 사이버보안</span>
+    <span><i style="background:var(--cz)"></i> 물리보안</span>
+    <span><i style="background:var(--wd)"></i> 보안 인접 (본업이 보안이 아님)</span>
+  </div>
+  <div class="gmw"><div class="gmap" id="gmap" style="grid-template-columns:168px 1fr 1fr 1fr">불러오는 중…</div></div>
+  <p class="src">각 회사의 자리는 13장 24칸 분류에서 <b>처음 등장하는 칸</b>을 기준으로 한 곳만 표시했습니다. 여러 칸에 걸친 회사는 13장에서 전부 확인할 수 있습니다. 시가총액은 KIS 현재가 기준.</p>
+</section>
+<section id="c13">
+  <div class="sh"><span class="num">13</span><h2>산업 지형도 — 국내 상장사 65곳은 어디에 있나</h2></div>
+  <p class="lede">보안은 <b>칩·장비·모듈을 만드는 쪽(후방)</b> → <b>보안 제품을 만드는 쪽(핵심)</b> → <b>그 제품을 깔고 운영해 주는 쪽(전방)</b>으로 흐릅니다. 칸을 누르면 그 칸의 <b>국내 상장사 전부</b>와 글로벌 기업이 아래에 펼쳐집니다.</p>
+
+  <div class="body">
+    <p><b>통신·반도체와 다른 점이 하나 있습니다.</b> 반도체는 돈이 전방(세트업체)에서 후방(소부장)으로 흐르지만, <b>보안은 규정에서 돈이 나옵니다.</b> 공공기관이 지침을 지켜야 해서 사고, 금융사가 감독규정을 지켜야 해서 삽니다. 그래서 이 지형도를 볼 때는 <b>"어느 칸에 규정이 걸려 있나"</b>를 먼저 보는 것이 순서입니다. 2026년 기준으로 규정이 직접 걸린 칸은 <b>망연계(07장) · 신원·인증의 MFA(03장) · 엔드포인트의 EDR 연동(05장) · 암호의 PQC(10장) · 클라우드 등재</b>입니다.</p>
+  </div>
+
+  <div class="leg">
+    <span><i style="background:var(--wl)"></i> 순수 사이버보안 — 17칸 · 42곳</span>
+    <span><i style="background:var(--cz)"></i> 물리보안 — 4칸 · 12곳</span>
+    <span><i style="background:var(--wd)"></i> 보안 인접 — 3칸 · 11곳</span>
+  </div>
+
+  <div class="mapw">
+    <div class="bands">
+      <div class="band"><div class="bh k1">후방산업 <small>칩 · 모듈 · 장비 · 소재</small></div><div class="ngrid" id="bd-back"></div></div>
+      <div class="band"><div class="bh k2">핵심산업 <small>보안 솔루션 — 건물의 각 층</small></div><div class="ngrid two" id="bd-core"></div></div>
+      <div class="band"><div class="bh k3">전방산업 <small>관제 · 구축 · 운영대행</small></div><div class="ngrid" id="bd-front"></div></div>
+    </div>
+    <div id="detail"></div>
+  </div>
+
+  <h3>국내 상장사 전체 색인</h3>
+  <p class="lede" style="margin-bottom:12px">대시보드가 보유한 <b>국내 상장 2,762종목의 사업 설명 전체</b>를 보안 어휘 80여 개로 훑어 추린 목록입니다. 회사 <b>이름</b>이 아니라 <b>사업 내용</b>으로 골랐기 때문에, 이름에 "시큐"나 "보안"이 없어도 들어옵니다 — 윈스·한싹·파이오링크·수산아이앤티가 그런 경우입니다.</p>
+  <div class="idxbar">
+    <label for="iq" class="s" style="color:var(--ink3)">검색</label>
+    <input id="iq" type="search" placeholder="회사명 · 종목코드 · 사업 내용 · 분야" autocomplete="off">
+    <span class="idxn" id="in"></span>
+  </div>
+  <div class="idx tw" id="idx"></div>
+  <p class="src">시가총액은 KIS 현재가 기준<span class="tag t-n">확인</span>, 사업 설명은 대시보드 수집분입니다<span class="tag t-n">확인</span>. <b>한 회사가 여러 칸에 나오는 것이 정상입니다</b> — 제품군이 여럿이기 때문입니다(안랩 3칸, 지니언스·엑스게이트·드림시큐리티·아이씨티케이·파이오링크 각 2~3칸).</p>
+
+  <div class="warnbox">
+    <b>이 목록의 한계를 분명히 해 둡니다.</b><br>
+    ① <b>분류는 제 판단입니다.</b> 사업 설명 한 줄로 칸을 나눴기 때문에, 매출 비중이 작은 사업 때문에 들어온 회사가 있습니다.<br>
+    ② <b>설명에 보안 어휘가 없으면 못 걸러냅니다.</b> 케이사인은 사업 설명이 아예 비어 있어 <b>이름으로 따로 찾아 넣었습니다</b>. 같은 방식으로 아직 빠진 곳이 있을 수 있습니다.<br>
+    ③ <b>비상장은 없습니다.</b> 요청하신 대로 상장사만 담았습니다. 그래서 차량 보안의 <b>페스카로</b>, 망연계의 <b>마크애니·지티플러스</b>, 네트워크의 <b>시큐아이</b>, 웹 보안의 <b>펜타시큐리티</b>, 영상보안의 <b>한화비전</b> 같은 큰 회사가 빠져 있습니다. 글로벌 쪽에서도 비상장은 칩에 <span class="gchip x" style="display:inline-block;padding:1px 8px">표시</span>해 두었습니다.<br>
+    ④ <b>"보안 인접" 11곳은 순수 보안주가 아닙니다.</b> 보안 SI·총판(오픈베이스·인성정보·다우데이타·링네트·아이크래프트·아이티센 계열 4곳)은 남의 제품을 깔아 주는 사업이고, 우리넷·우리로는 본업이 통신장비·광부품이며, 에스피소프트는 가상화 인프라 유통입니다. 테마로 묶일 때 섞이지만 돈 버는 방식이 다릅니다.<br>
+    ⑤ <b>여기 있다고 돈을 번다는 뜻이 아닙니다.</b> 65곳 중 <b>적자가 23곳</b>입니다. 규정이 바뀌어도 발주가 어느 벤더로 가는지는 밖에서 확인되지 않습니다.
+  </div>
+</section>
+
+<section id="c14">
+  <div class="sh"><span class="num">14</span><h2>용어 사전</h2></div>
+  <p class="lede">약어의 <b>원래 영문</b>, 하는 일, 그리고 <b>어느 층에 놓이는지</b>까지. 리포트를 읽다 모르는 말이 나오면 여기서 찾습니다.</p>
+  <div class="gsearch">
+    <label for="gq" class="s" style="display:block;margin-bottom:6px;color:var(--ink3)">검색 — 약어·영문·한국어 아무거나</label>
+    <input id="gq" type="search" placeholder="예: EDR, 망연계, posture, 자물쇠" autocomplete="off">
+    <div class="gcount" id="gc"></div>
+  </div>
+  <div class="gfilt" id="gf"></div>
+  <div class="glist" id="gl"></div>
+</section>
+
+<footer>
+<h4>표기 규칙</h4>
+<p>문장 끝의 배지는 근거의 종류입니다 —
+<span class="tag t-st">확인</span> 지침 조문·1차 자료에서 확인 ·
+<span class="tag t-cz">데이터</span> 대시보드가 보유한 DART·시세 데이터로 계산 ·
+<span class="tag t-n">참고</span> 언론·업계 집계 인용 ·
+<span class="tag t-n">판단</span> 설명을 위해 제가 구성한 것.
+<b>수치를 지어내지 않았습니다</b> — 출처가 없는 항목은 숫자를 비우고 구조만 적었습니다. 특히 2024·2025년의 물리보안 대 사이버보안 <b>구성비는 공표된 자료가 없어 비워 두었습니다</b>(CAGR로 역산하면 숫자가 나오지만 그것은 추정입니다).</p>
+<h4 style="margin-top:20px">근거 자료</h4>
+<ol>
+<li>「국가사이버보안기본지침」(국가정보원장 행정규칙) — 2026.5.1 시행. 구 「국가정보보안기본지침」 개정. 조항 대조는 법무법인 화우 뉴스레터(2026.5.7)가 인용한 조문 기준</li>
+<li>「국가 망 보안체계(N²SF) 보안 가이드라인 1.0」 — C/S/O 등급별 통제 항목</li>
+<li>보안뉴스 『2026 보안 시장 백서』 — 2024년 8조 4,148억 → 2025년 9조 3,347억 → 2026년 전망 10조 6,082억, 2026년 물리보안 6조 5,994억·사이버보안 4조 88억</li>
+<li>KISA·KISIA 『국내 정보보호산업 실태조사』 — 매출 18조 6,000억(+10.5%), 수출 +11.4%</li>
+<li>국가정보원·과학기술정보통신부 양자내성암호 전환 마스터플랜(2023.7) — 2035년 전환 목표</li>
+<li>양자기술산업법 개정안 국무회의 통과(2026.5.12) — 제18조의2 공공기관 양자보안체계 구축 의무, 공포 후 6개월 시행</li>
+<li>한국데이터경제신문(2026.9.15) — KCMVP PQC 인증 3건(한컴위드 2025.1 · 엑스게이트 2026.4 · 아이티센피엔에스 2026.7), 전환 의무 대상 603곳</li>
+<li>미국 NIST — FIPS 203·204·205(2024.8) 및 NIST IR 8547(2030 비권장 / 2035 금지)</li>
+<li>Lockheed Martin — Cyber Kill Chain (09장 공격 6단계의 원형)</li>
+<li>국내 상장 2,762종목 사업 설명 전수 검색 — 대시보드 <code>products.json</code>, 보안 어휘 80여 개 3단계 교차검증</li>
+</ol>
+<p style="margin-top:18px">작성일 2026-12-01. 지침과 기업 분류는 바뀝니다 — 숫자를 쓰기 전에 원문을 다시 확인하세요.
+이 문서는 개념 학습용이며 특정 종목의 투자 판단 근거가 아닙니다.</p>
+</footer>
+</main>
+<script>
+(function(){
+var G=[
+['신원','IAM','Identity and Access Management','누가 어떤 시스템에 접근할 수 있는지 관리하는 체계','건물 1층 접수대의 방문증 대장'],
+['신원','MFA','Multi-Factor Authentication','비밀번호 외에 OTP·지문·얼굴을 추가로 확인하는 다중요소 인증','공공은 원격근무·관리자 권한에 의무 (제59조·제76조)'],
+['신원','2FA','Two-Factor Authentication','요소를 둘만 쓰는 MFA. MFA의 부분집합','—'],
+['신원','OTP','One-Time Password','매번 새로 생성되는 일회용 비밀번호','30초마다 바뀌는 임시 출입번호'],
+['신원','FIDO','Fast Identity Online','비밀번호를 아예 쓰지 않고 지문·얼굴·기기로 인증하는 국제표준','휴대폰 지문으로 은행 로그인'],
+['신원','PKI','Public Key Infrastructure','디지털 인증서·전자서명·암호화의 기반 체계','신분증을 발급하고 위조를 판별하는 기관망'],
+['신원','CA','Certificate Authority','인증서를 발급하는 기관','한국정보인증·한국전자인증'],
+['신원','DID','Decentralized Identifier','발급기관 서버가 아니라 본인 기기에 신분증을 보관하는 방식','모바일 운전면허증'],
+['신원','SSO','Single Sign-On','한 번 로그인하면 여러 시스템을 다시 로그인 없이 쓰는 것','사원증 하나로 모든 층'],
+['신원','PAM','Privileged Access Management','관리자 같은 강한 권한 계정을 따로 통제하는 것','마스터키를 금고에 넣고 대출 기록을 남김'],
+['신원','본인확인','Identity Verification','실명·실제 본인인지 확인하는 법정 절차','본인확인기관 지정 사업'],
+['네트워크','Firewall','Firewall','허용된 통신만 통과시키는 네트워크 방화벽','건물 정문 검문소'],
+['네트워크','IPS','Intrusion Prevention System','공격 패턴·취약점 공격을 탐지해 바로 차단','검문소에서 수상한 사람을 돌려보냄'],
+['네트워크','IDS','Intrusion Detection System','탐지만 하고 차단은 하지 않는 침입탐지','CCTV만 있고 문은 안 잠김'],
+['네트워크','DDoS','Distributed Denial of Service','수많은 기기로 한꺼번에 접속해 서비스를 마비시키는 공격','정문에 만 명이 동시에 몰림'],
+['네트워크','VPN','Virtual Private Network','인터넷 위에 암호화된 통신 통로를 만드는 가상사설망','공용 도로 위의 전용 터널'],
+['네트워크','NAC','Network Access Control','망에 붙으려는 기기가 허가된 장비이고 정책을 지켰는지 검사','출입 게이트의 기기 검사'],
+['네트워크','Zero Trust','Zero Trust','"내부에 들어왔다고 안전한 것은 아니다"라는 설계 원칙','제품이 아니라 원칙 — 조합으로 만든다'],
+['네트워크','ZTNA','Zero Trust Network Access','사내망 전체 대신 필요한 업무 하나만 최소권한으로 허용','방문증에 "3층 회의실만"'],
+['네트워크','Lateral Movement','측면 이동','침투한 PC에서 옆 서버로 번져 가는 공격 단계','한 방에서 옆방으로'],
+['네트워크','WAF','Web Application Firewall','웹사이트·쇼핑몰 대상 공격을 방어하는 웹 전용 방화벽','쇼핑몰 전담 경비'],
+['네트워크','WAAP','Web Application and API Protection','WAF를 API·봇 공격까지 넓힌 것','—'],
+['네트워크','SSE','Security Service Edge','보안 기능을 장비 대신 클라우드에서 서비스로 제공','—'],
+['네트워크','SASE','Secure Access Service Edge','망 연결과 클라우드 보안을 한 묶음으로 제공','—'],
+['네트워크','ADC','Application Delivery Controller','서버 부하를 나누는 장치. 보안 기능을 함께 넣는 경우가 많다','파이오링크'],
+['네트워크','마이크로세그멘테이션','Micro-segmentation','망을 아주 작은 구역으로 쪼개 번짐을 막는 것','층이 아니라 방마다 문을 잠금'],
+['단말','Endpoint','엔드포인트','PC·노트북·휴대폰·서버처럼 망 끝단에 있는 기기','직원 책상의 PC'],
+['단말','AV','Anti-Virus','알려진 악성코드 목록과 대조해 막는 전통 백신','1세대 — 알려진 것만'],
+['단말','EPP','Endpoint Protection Platform','백신·방화벽·매체제어·패치관리를 묶은 예방형 묶음','2세대'],
+['단말','EDR','Endpoint Detection & Response','PC의 행동을 계속 기록하고 이상행동을 탐지·격리','3세대 — 공공은 관제 연동 의무 (제131조)'],
+['단말','XDR','Extended Detection & Response','단말뿐 아니라 네트워크·클라우드·메일·서버까지 묶어 분석','4세대 — 관제와 경계가 흐려지는 지점'],
+['단말','Secure OS','Secure Operating System','운영체제 단계에서 "누가 무엇까지" 할 수 있는지 제한','시큐브 · SGA솔루션즈'],
+['단말','매체제어','Device Control','USB 등 외부 저장장치 사용을 통제','파일을 들고 나가는 가장 쉬운 길을 막음'],
+['데이터','DRM','Digital Rights Management','문서 자체에 열람·복사·출력 권한을 심는 것','들고 나가도 열리지 않는 서류'],
+['데이터','DLP','Data Loss Prevention','민감정보가 외부로 나가려 할 때 탐지·차단','퇴근길 가방 검사'],
+['데이터','DSPM','Data Security Posture Management','중요 데이터가 어디 있고 누가 접근 가능한지 상시 점검','금고 재물조사'],
+['데이터','CDR','Content Disarm & Reconstruction','첨부파일을 분해해 위험 요소를 떼고 안전한 사본으로 재조립','소포를 열어 내용만 새 상자에'],
+['데이터','DB 암호화','Database Encryption','DB에 저장되는 값 자체를 암호문으로 보관','장부를 암호로 적기'],
+['데이터','문서중앙화','Document Centralization','파일을 PC에 두지 않고 서버에만 보관','서류를 책상이 아니라 문서고에'],
+['데이터','개인정보 비식별','De-identification','개인을 특정할 수 없게 가공','이름을 지우고 통계로만'],
+['정책','N²SF','National Network Security Framework','국가망보안체계. 정보 중요도(C/S/O)에 따라 보안 강도를 달리 적용','2026.5.1 시행 — 망분리 일률 의무를 대체'],
+['정책','C/S/O','Classified / Sensitive / Open','기밀·민감·공개 3등급 정보 분류','「국가사이버보안기본지침」 제2조'],
+['정책','망분리','Network Separation','업무망과 인터넷망을 물리적으로 끊는 방식','구 제40조 — 2026.5.1 일률 의무 삭제'],
+['정책','망연계','Network Interconnection','분리된 두 망 사이에서 허가된 데이터만 검사해 전달','한싹 · 이노테나'],
+['정책','CDS','Cross Domain Solution','보안수준이 다른 영역 사이의 교환을 통제 — 망연계의 국제 용어','—'],
+['정책','KCMVP','Korea Cryptographic Module Validation Program','공공 납품용 암호모듈 검증제도. 이게 있어야 공공에 판다','PQC 인증은 2026.9 기준 3건뿐'],
+['정책','ISMS','Information Security Management System','정보보호 관리체계 인증. 일정 규모 이상 사업자는 의무','—'],
+['정책','CC 인증','Common Criteria','보안 제품의 국제 공통평가기준 인증','공공 조달의 또 다른 관문'],
+['정책','정보보호 공시','—','일정 규모 이상 기업이 보안 투자·인력을 공개하는 제도','기업별 보안 예산을 외부에서 볼 수 있는 창'],
+['관제','SOC','Security Operations Center','24시간 보안 경보를 감시하는 조직·공간','CCTV 통합관제실'],
+['관제','SIEM','Security Information and Event Management','여러 시스템의 로그를 한곳에 모아 분석','모든 카메라 화면을 한 벽에'],
+['관제','SOAR','Security Orchestration, Automation and Response','탐지 후 PC 격리·IP 차단·통보를 자동 실행','경보가 울리면 자동으로 문이 잠김'],
+['관제','MSS','Managed Security Service','고객 대신 보안을 운영해 주는 서비스','외부 경비업체 위탁'],
+['관제','MDR','Managed Detection & Response','EDR·XDR 경보를 전문가가 분석하고 대응까지','경비원이 직접 출동'],
+['관제','SLA','Service Level Agreement','대응 시간 등 서비스 수준을 계약으로 약속','관제 계약의 핵심 조건'],
+['위협','CTI','Cyber Threat Intelligence','해커조직·다크웹·악성코드를 분석해 공격 주체와 수법을 파악','에스투더블유 · 샌즈랩'],
+['위협','APT','Advanced Persistent Threat','특정 기업·정부기관을 장기간 노리는 조직적 공격','—'],
+['위협','IoC','Indicator of Compromise','악성 IP·도메인·URL·파일 해시 등 침해 흔적 단서','—'],
+['위협','TTP','Tactics, Techniques and Procedures','공격자의 수법. IoC보다 바꾸기 어려워 추적에 유용','—'],
+['위협','Ransomware','랜섬웨어','파일을 암호화하고 돈을 요구하는 악성코드','공격의 마지막 단계'],
+['위협','Phishing','피싱','가짜 메일·사이트로 계정이나 돈을 가로채는 공격','침투 단계의 가장 흔한 입구'],
+['위협','Zero-day','제로데이','패치가 아직 없는 미공개 취약점을 쓰는 공격','AV로는 못 막아 EDR이 필요한 이유'],
+['위협','Supply Chain Attack','공급망 공격','납품업체·업데이트 경로를 뚫어 고객사까지 들어가는 공격','—'],
+['위협','Dark Web','다크웹','일반 검색에 안 잡히는 익명 거래망. 유출 데이터가 거래된다','—'],
+['위협','Kill Chain','킬체인','공격을 정찰→침투→설치→명령제어→내부이동→유출 단계로 쪼갠 모델','어느 단계에서 끊어도 막힌다'],
+['위협','모의해킹','Penetration Testing','허가를 받고 실제로 해킹해 뚫리는 곳을 찾는 일','에스에스알 · 싸이버원'],
+['암호','PQC','Post-Quantum Cryptography','양자컴퓨터로도 풀기 어려운 수학 기반 암호. 소프트웨어 교체','2035년 전환 목표 · 의무 대상 603곳'],
+['암호','PUF','Physically Unclonable Function','칩마다 다른 물리적 특성을 쓴 복제 불가 고유지문','아이씨티케이 — 보안 SW가 아니라 보안 반도체'],
+['암호','QRNG','Quantum Random Number Generator','양자현상으로 예측 불가능한 난수를 만드는 하드웨어','엑스게이트 · 케이씨에스'],
+['암호','QKD','Quantum Key Distribution','양자 특성으로 암호키를 전달. 전용 광선로가 필요','통신사 백본에만 깔린다'],
+['암호','Root of Trust','신뢰의 뿌리','기기 부팅부터 신뢰를 이어 가는 하드웨어 기준점','칩에 새겨 바꿀 수 없게'],
+['암호','HSM','Hardware Security Module','암호키를 하드웨어 안에 가둬 보관·연산하는 장치','금고 안에서만 열쇠를 씀'],
+['암호','HNDL','Harvest Now, Decrypt Later','지금 암호문을 저장해 두고 나중에 양자컴퓨터로 푸는 공격','오늘 보낸 자료가 이미 위험한 이유'],
+['암호','ML-KEM','Module-Lattice Key Encapsulation','미국 NIST가 2024년 표준화한 PQC 키교환 (FIPS 203)','—'],
+['암호','ML-DSA','Module-Lattice Digital Signature','NIST가 표준화한 PQC 전자서명 (FIPS 204)','—'],
+['암호','KpqC','Korean Post-Quantum Cryptography','국내 양자내성암호 공모·선정 사업','—'],
+['물리','CCTV','Closed-Circuit Television','폐쇄회로 영상감시','아이디스 · 코맥스 · 인콘'],
+['물리','DVR/NVR','Digital / Network Video Recorder','영상 녹화·저장 장치','—'],
+['물리','출입통제','Access Control','사람의 물리적 출입을 통제하는 시스템','슈프리마 — 사이버 접근제어와 다른 영역'],
+['물리','생체인식','Biometrics','지문·얼굴·목소리로 사람을 식별','슈프리마 · 엑스페릭스 · 유니온바이오메트릭스'],
+['물리','출동경비','Guard Response Service','경보 발생 시 사람이 출동하는 경비 서비스','에스원 — 보안 상장사 시총 1위'],
+['물리','영상 AI','Video Analytics','영상에서 사람·차량·행동을 인식하는 소프트웨어','이노뎁 — 물리와 사이버의 경계'],
+['일반','OT','Operational Technology','공장·발전소 설비를 돌리는 제어 기술. IT와 장비·규칙이 다르다','카티스'],
+['일반','ICS/SCADA','Industrial Control System','산업 제어 시스템과 그 감시·제어 소프트웨어','—'],
+['일반','V2X 보안','Vehicle to Everything Security','차량 통신과 소프트웨어를 지키는 영역. 규제로 강제된다','라닉스 · 아우토크립트'],
+['일반','AI for Security','—','AI로 경보를 요약·탐지·대응해 보안을 더 잘하는 것','이글루 · 안랩 · 에스투더블유 · 샌즈랩'],
+['일반','Security for AI','—','AI 에이전트가 어떤 데이터·시스템에 접근할지 통제하는 것','파수AI · 라온시큐어 — 아직 매출 단계 아님'],
+['일반','VDI','Virtual Desktop Infrastructure','서버에서 돌리는 가상 데스크톱. 망분리 대안으로 쓰인다','에스피소프트'],
+['일반','DaaS','Desktop as a Service','클라우드형 가상 데스크톱','—'],
+['일반','SPLA','Services Provider License Agreement','서비스 제공자용 소프트웨어 라이선스 계약','에스피소프트의 본업'],
+['일반','ASIC','Application-Specific Integrated Circuit','특정 목적 주문형 반도체','케이씨에스'],
+['일반','CVE','Common Vulnerabilities and Exposures','공개된 취약점에 붙는 국제 식별번호','취약점 진단의 기준표']];
+var cats=['전체','신원','네트워크','단말','데이터','정책','관제','위협','암호','물리','일반'],cur='전체',q='';
+var gl=document.getElementById('gl'),gc=document.getElementById('gc'),gf=document.getElementById('gf');
+var CC={'신원':'t-wl','네트워크':'t-wd','단말':'t-wl','데이터':'t-wl','정책':'t-st','관제':'t-cz','위협':'t-wl','암호':'t-st','물리':'t-cz','일반':'t-n'};
+cats.forEach(function(c){var b=document.createElement('button');b.textContent=c;
+  if(c===cur)b.className='on';b.onclick=function(){cur=c;
+    [].forEach.call(gf.children,function(x){x.className=x.textContent===c?'on':'';});draw();};
+  gf.appendChild(b);});
+function esc(s){return String(s).replace(/[&<>]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[m];});}
+function draw(){
+  var n=0,h='';
+  G.forEach(function(r){
+    if(cur!=='전체'&&r[0]!==cur)return;
+    if(q&&(r[1]+' '+r[2]+' '+r[3]+' '+r[4]+' '+r[0]).toLowerCase().indexOf(q)<0)return;
+    n++;
+    h+='<div class="gi"><div class="ab">'+esc(r[1])+' <span class="tag '+CC[r[0]]+'">'+r[0]+'</span></div>'+
+       (r[2]!=='—'?'<div class="en">'+esc(r[2])+'</div>':'')+
+       '<div class="ko">'+esc(r[3])+'</div>'+
+       (r[4]!=='—'?'<div class="wh">'+esc(r[4])+'</div>':'')+'</div>';
+  });
+  gl.innerHTML=h||'<div class="gi"><div class="ko">찾는 용어가 없습니다. 다른 말로 검색해 보세요.</div></div>';
+  gc.textContent=n+'개 / 전체 '+G.length+'개';
+}
+document.getElementById('gq').addEventListener('input',function(e){q=e.target.value.trim().toLowerCase();draw();});
+draw();
+})();
+</script>
+<script>
+(function(){
+function boot(N,meta){
+
+/* ── 기업명 → 보안 peer 표 연결 ── */
+var PEER='/secpeer.html';
+var CODE={};
+N.forEach(function(n){ n.ko.forEach(function(r){ CODE[r[0]]=r[1]; }); });
+/* 본문에서만 쓰는 통용 표기 — peer 표에는 상장명으로 들어간다 */
+var ALIAS={'S2W':'488280','ICTK':'456010','파수':'150900','이글루코퍼레이션':'067920',
+           'KCS':'115500','시큐센':'232830','신시웨이':'290560','윈스테크넷':'136540'};
+Object.keys(ALIAS).forEach(function(k){ if(!CODE[k]) CODE[k]=ALIAS[k]; });
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];});}
+function plink(name,cls){
+  var c=CODE[name]; if(!c) return esc(name);
+  return '<a class="'+(cls||'colink')+'" href="'+PEER+'#c='+c+'" target="_blank" rel="noopener" title="'+esc(name)+' 상대밸류 보기">'+esc(name)+'</a>';
+}
+var NAMES=Object.keys(CODE).filter(function(s){return s.length>=3;}).sort(function(a,b){return b.length-a.length;});
+function ko(ch){return /[가-힣]/.test(ch);} function az(ch){return /[A-Za-z0-9]/.test(ch);}
+function walk(root){
+  if(!root) return;
+  var SKIP={A:1,BUTTON:1,SCRIPT:1,STYLE:1,TH:1,INPUT:1,SELECT:1,OPTION:1,svg:1};
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    for(var p=n.parentNode;p&&p!==root;p=p.parentNode){ if(SKIP[p.nodeName]) return NodeFilter.FILTER_REJECT; }
+    return n.nodeValue && n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;}});
+  var list=[],t;
+  while((t=w.nextNode())) list.push(t);
+  list.forEach(function(node){
+    var s=node.nodeValue, out=[], i=0, hit=false;
+    while(i<s.length){
+      var m=null;
+      for(var k=0;k<NAMES.length;k++){
+        var nm=NAMES[k];
+        if(s.substr(i,nm.length)!==nm) continue;
+        var pre=i>0?s[i-1]:'', post=s[i+nm.length]||'';
+        if(ko(nm[0])&&(ko(pre)||ko(post))) continue;
+        if(az(nm[0])&&(az(pre)||az(post))) continue;
+        m=nm; break;
+      }
+      if(m){ out.push({t:'a',v:m}); i+=m.length; hit=true; }
+      else { if(!out.length||out[out.length-1].t!=='x') out.push({t:'x',v:''}); out[out.length-1].v+=s[i]; i++; }
+    }
+    if(!hit) return;
+    var frag=document.createDocumentFragment();
+    out.forEach(function(p){
+      if(p.t==='x'){ frag.appendChild(document.createTextNode(p.v)); return; }
+      var a=document.createElement('a');
+      a.className='colink'; a.href=PEER+'#c='+CODE[p.v]; a.target='_blank'; a.rel='noopener';
+      a.title=p.v+' 상대밸류 보기'; a.textContent=p.v;
+      frag.appendChild(a);
+    });
+    node.parentNode.replaceChild(frag,node);
+  });
+}
+function svglink(scope){
+  var ns='http://www.w3.org/2000/svg';
+  [].forEach.call(document.querySelectorAll(scope+' svg text'),function(t){
+    var nm=(t.textContent||'').trim(); var c=CODE[nm]; if(!c) return;
+    if(t.parentNode && t.parentNode.nodeName.toLowerCase()==='a') return;
+    var a=document.createElementNS(ns,'a');
+    a.setAttributeNS('http://www.w3.org/1999/xlink','href',PEER+'#c='+c);
+    a.setAttribute('href',PEER+'#c='+c); a.setAttribute('target','_blank');
+    a.setAttribute('class','svglink');
+    t.parentNode.insertBefore(a,t); a.appendChild(t);
+  });
+}
+
+function cap(v){ if(!v) return '—'; return v>=10000 ? (v/10000).toFixed(v>=100000?0:1)+'조' : Math.round(v).toLocaleString('ko-KR')+'억'; }
+function ic(k,cls){return '<svg class="'+(cls||'ic')+'" aria-hidden="true"><use href="#i-'+k+'"/></svg>';}
+var BAND={back:'bd-back',core:'bd-core',front:'bd-front'};
+var TAGN={cyber:'순수 사이버보안',phys:'물리보안',adj:'보안 인접'};
+
+function card(n){
+  var top=n.ko.slice(0,3).map(function(r){return r[0];}).join(' · ');
+  return '<button class="nd c-'+n.b+'" type="button" data-id="'+n.id+'" aria-pressed="false">'+
+    '<span class="top">'+ic(n.ic)+'<span class="nt">'+esc(n.t)+'</span></span>'+
+    '<span class="ne">'+esc(n.e)+'</span>'+
+    '<span class="nc"><i class="tagdot g-'+n.tag+'"></i>국내 '+n.ko.length+'곳'+
+      (n.gl.length?' · 글로벌 '+n.gl.length+'곳':'')+(top?' — '+esc(top):'')+'</span>'+
+    '</button>';
+}
+var buf={};
+N.forEach(function(n){ var k=BAND[n.b]; (buf[k]=buf[k]||[]).push(card(n)); });
+Object.keys(buf).forEach(function(k){ var el=document.getElementById(k); if(el) el.innerHTML=buf[k].join(''); });
+
+function detail(n){
+  var col={back:'ink2',core:'wl',front:'cz'}[n.b];
+  var h='<div class="dp c-'+n.b+'" style="color:var(--'+col+')">'+
+    '<div class="dh">'+ic(n.ic,'')+'<h4>'+esc(n.t)+'</h4></div>'+
+    '<div class="de">'+esc(n.e)+'</div>'+
+    '<div class="sec"><i class="tagdot g-'+n.tag+'"></i>'+TAGN[n.tag]+' · 국내 상장사 '+n.ko.length+'곳 — 시가총액 순</div><div class="colist">';
+  n.ko.forEach(function(r){
+    h+='<div class="ci"><span class="cn">'+plink(r[0])+'</span><span class="cc">'+r[1]+'</span>'+
+       '<span class="cm">'+cap(r[2])+'</span><span class="cp">'+esc(r[3])+'</span></div>';
+  });
+  h+='</div>';
+  if(n.gl.length){
+    h+='<div class="sec">글로벌 — 상장사 기준</div><div class="glist2">'+
+      n.gl.map(function(g){return '<span class="gchip'+(/비상장/.test(g)?' x':'')+'">'+esc(g)+'</span>';}).join('')+'</div>';
+  }
+  h+='</div>';
+  document.getElementById('detail').innerHTML=h;
+}
+function pick(id){
+  var n=N.filter(function(x){return x.id===id;})[0]; if(!n) return;
+  [].forEach.call(document.querySelectorAll('.nd'),function(b){b.setAttribute('aria-pressed', b.dataset.id===id?'true':'false');});
+  detail(n);
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest && e.target.closest('.nd'); if(!b) return;
+  pick(b.dataset.id);
+  document.getElementById('detail').scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+pick('c_id');
+
+/* ── 전체 색인 ── */
+var IDX={};
+N.forEach(function(n){ n.ko.forEach(function(r){
+  var o=IDX[r[1]]||(IDX[r[1]]={n:r[0],c:r[1],m:r[2],p:r[3],tag:n.tag,w:[]});
+  if(o.w.indexOf(n.t)<0) o.w.push(n.t);
+});});
+var ROWS=Object.keys(IDX).map(function(k){return IDX[k];}).sort(function(a,b){return (b.m||0)-(a.m||0);});
+var iq=document.getElementById('iq'), inn=document.getElementById('in'), idx=document.getElementById('idx');
+function short(t){return t.split(' — ')[0];}
+function drawIdx(){
+  var q=(iq.value||'').trim().toLowerCase(),
+      h='<table><tr><th>회사</th><th>코드</th><th style="text-align:right">시총</th><th>구분</th><th>사업</th><th>속한 칸</th></tr>',n=0;
+  ROWS.forEach(function(r){
+    if(q && (r.n+' '+r.c+' '+r.p+' '+r.w.join(' ')).toLowerCase().indexOf(q)<0) return;
+    n++;
+    h+='<tr><td class="k">'+plink(r.n)+'</td><td class="n">'+r.c+'</td>'+
+       '<td class="n" style="text-align:right">'+cap(r.m)+'</td>'+
+       '<td class="w"><i class="tagdot g-'+r.tag+'"></i>'+TAGN[r.tag]+'</td>'+
+       '<td class="w">'+esc(r.p)+'</td><td class="w">'+r.w.map(short).map(esc).join(' · ')+'</td></tr>';
+  });
+  idx.innerHTML=h+'</table>';
+  inn.textContent=n+'곳 / 전체 '+ROWS.length+'곳';
+}
+iq.addEventListener('input',drawIdx);
+drawIdx();
+
+/* ── 격자 지도: 영역 × 시가총액 ── */
+var ROWDEF=[
+ ['신원 · 인증','누구세요 — IAM·MFA·FIDO·PKI',['c_id']],
+ ['네트워크','정문·접근제어 — 방화벽·IPS·NAC·WAF',['c_net','c_nac','c_web']],
+ ['단말 · 시스템','PC와 서버 — EPP·EDR·XDR·Secure OS',['c_ep','c_sys']],
+ ['데이터 · 메일','금고와 우편실 — DRM·DLP·CDR',['c_data','c_mail']],
+ ['망연계 · N²SF','등급 사이 반출입 — CDS',['c_cross']],
+ ['관제 · 위협정보','전 층 감시 — SIEM·SOAR·CTI',['c_soc','c_cti']],
+ ['암호 · 양자','자물쇠 자체 — PKI·PQC·PUF·QRNG',['c_crypto','b_chip']],
+ ['차량 · OT','달리는 차와 공장 설비',['c_auto','c_ot']],
+ ['관제 서비스 · 컨설팅','사람을 파는 칸 — MSS·MDR·모의해킹',['f_mss','f_cons']],
+ ['물리보안','CCTV·출입통제·출동경비',['b_bio','b_cam','b_mat','f_phys']],
+ ['보안 인접','본업이 보안이 아님 — SI·총판·가상화·통신',['f_si','f_cloud','x_q']]
+];
+var CUT=[[10000,1e18,'1조 이상'],[1000,10000,'1,000억 ~ 1조'],[0,1000,'1,000억 미만']];
+(function(){
+  var el=document.getElementById('gmap'); if(!el) return;
+  var first={};
+  N.forEach(function(n){ n.ko.forEach(function(r){ if(!first[r[1]]) first[r[1]]={id:n.id,tag:n.tag,n:r[0],m:r[2]}; }); });
+  var TC={cyber:'wl',phys:'cz',adj:'wd'};
+  var h='<div class="hd">영역</div>'+CUT.map(function(c){return '<div class="hd">'+c[2]+'</div>';}).join('');
+  ROWDEF.forEach(function(rd){
+    h+='<div class="rl">'+esc(rd[0])+'<small>'+esc(rd[1])+'</small></div>';
+    CUT.forEach(function(c){
+      var list=Object.keys(first).filter(function(code){
+        var f=first[code]; if(rd[2].indexOf(f.id)<0) return false;
+        var m=f.m||0; return m>=c[0] && m<c[1];
+      }).sort(function(a,b){return (first[b].m||0)-(first[a].m||0);});
+      h+='<div>'+(list.length?list.map(function(code){
+        var f=first[code];
+        return '<span class="co '+TC[f.tag]+'">'+plink(f.n,'colink')+'</span>';
+      }).join(''):'<span class="co gl">—</span>')+'</div>';
+    });
+  });
+  el.innerHTML=h;
+})();
+
+/* ── 본문·그림의 회사명을 링크로 ── */
+['#c3','#c4','#c5','#c6','#c7','#c8','#c9','#c10','#c11','#gmap'].forEach(function(sel){
+  walk(document.querySelector(sel));
+});
+['#c2','#c5','#c9','#c12'].forEach(svglink);
+
+var u=document.getElementById('upd');
+if(u&&meta) u.textContent='갱신 '+(meta.updated||'')+' · 칸 '+(meta.n||'')+' · 종목 '+(meta.nco||'');
+}
+fetch('/data/secnodes.json').then(function(r){return r.json();}).then(function(d){
+  boot(d.nodes.map(function(n){return {id:n.id,b:n.b,tag:n.tag,ic:n.ic,t:n.t,e:n.e,gl:n.gl,ko:n.ko};}),
+       {updated:d.updated,n:d.n,nco:d.nco});
+}).catch(function(e){
+  var el=document.getElementById('bd-core');
+  if(el) el.textContent='분류 파일(/data/secnodes.json)을 불러오지 못했습니다: '+(e&&e.message);
+});
+})();
+</script>
+
+</body>
+</html>

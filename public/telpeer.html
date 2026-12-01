@@ -110,7 +110,7 @@ td.nm small{display:block;font-weight:400;font-size:11px;color:var(--ink3);font-
 <div class="hero"><div class="wrap">
   <div class="eyebrow">종목분석 · 상대밸류</div>
   <h1>통신 peer 상대밸류</h1>
-  <p class="sub">통신 교과서 09장의 <b>23개 칸</b>을 그대로 peer 그룹으로 씁니다.
+  <p class="sub">통신 교과서 09장 23칸 중 <b>통신이 본업인 21칸</b>만 peer 그룹으로 씁니다.
   같은 칸에 있는 회사끼리만 비교합니다 — 안테나 만드는 회사를 통신사와 견주는 일이 없도록.<br>
   PER·PBR·ROE는 <b>DART 최근 4분기(TTM)</b> 기준입니다.</p>
   <div class="meta" id="meta"></div>
@@ -132,6 +132,7 @@ td.nm small{display:block;font-weight:400;font-size:11px;color:var(--ink3);font-
 ② <b>적자면 PER이 없습니다.</b> 이 표에서 최근 4분기 적자가 <b id="nloss">—</b>곳입니다. 국내 통신장비가 지금 어떤 구간인지를 그대로 보여주는 숫자입니다.<br>
 ③ <b>싸 보이는 이유가 이익 고점일 수 있습니다.</b> 밴드 분위와 함께 봐야 합니다(10장 참고).
 </div>
+<div class="note" id="exclbox"></div>
 </section>
 
 <section>
@@ -323,10 +324,34 @@ function show(c){
       '<td class="gtag">'+(g.nper>=TH.minn?'성립':'흑자 '+TH.minn+'곳 미만 — 참고만')+'</td></tr>';});
   document.getElementById('gt').innerHTML=h;
 })();
+var EXC=D.excl_co||{}, EXN=D.excl_nodes||[];
+(function(){
+  var b=document.getElementById('exclbox'); if(!b) return;
+  var h='<b>교과서 23칸 중 2칸은 이 표에서 뺐습니다 — 통신의 「수요처」이지 통신 본업이 아닙니다.</b><br>';
+  h+=EXN.map(function(n){return '· '+esc(n.t)+' <span class="s">'+n.nko+'곳</span>';}).join('<br>');
+  var ks=Object.keys(EXC);
+  if(ks.length){
+    h+='<br><br><b>칸은 통신이지만 손익이 다른 산업에서 나오는 '+ks.length+'곳도 뺐습니다</b> — 중앙값을 끌고 가기 때문입니다.<br>';
+    h+=ks.map(function(k){return '· '+esc(EXC[k])+' <span class="s">'+k+'</span>';}).join('<br>');
+  }
+  h+='<br><br>제외한 기업은 <b>교과서 09장 지형도에는 그대로 있습니다</b> — 통신 밸류체인의 수요처를 보여 주려면 필요하기 때문입니다. 밸류 비교만 하지 않습니다.';
+  b.innerHTML=h;
+})();
 function fromHash(){
   var m=/^#c=([0-9A-Za-z]+)$/.exec(location.hash||'');
-  if(m&&CO[m[1]]){ show(m[1]); var el=document.getElementById('drawer'); if(el) el.scrollIntoView({block:'center'}); return true; }
-  return false;
+  if(!m) return false;
+  if(CO[m[1]]){ show(m[1]); var el=document.getElementById('drawer'); if(el) el.scrollIntoView({block:'center'}); return true; }
+  if(EXC[m[1]]){
+    var d=document.getElementById('drawer');
+    if(d){ d.innerHTML='<div class="dr"><h3>'+esc(EXC[m[1]])+'</h3>'+
+      '<div class="cmp"><b class="md">이 기업은 통신 peer 비교에서 제외했습니다.</b> 교과서 지형도에서는 통신의 수요처·단말 제조사로 남겨 두었지만, 손익이 통신이 아닌 다른 산업에서 나와 중앙값을 왜곡하기 때문입니다.</div></div>';
+      d.scrollIntoView({block:'center'}); }
+    return true;
+  }
+  var d2=document.getElementById('drawer');
+  if(d2){ d2.innerHTML='<div class="dr"><div class="cmp"><b class="md">이 종목은 통신 peer 표에 없습니다.</b> 플랫폼·콘텐츠 또는 자율주행·로봇 칸에 속해 비교군에서 뺐습니다 — 통신의 수요처이지 통신 본업이 아닙니다. 교과서 09장 지형도에서 확인하실 수 있습니다.</div></div>';
+    d2.scrollIntoView({block:'center'}); }
+  return true;
 }
 draw();
 if(!fromHash()) show(ALL.slice().sort(function(a,b){return (b.cap||0)-(a.cap||0);}).filter(function(m){return m.sig==='edge';})[0] ?

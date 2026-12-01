@@ -30,16 +30,33 @@ def load(name, required=True):
     with open(p, encoding='utf-8') as f: return json.load(f)
 
 TN   = load('telnodes')
+
+# ── peer 비교군 좁히기 ─────────────────────────────────────────
+# 교과서 지형도(09장)는 통신의 '수요처'까지 23칸으로 그린다. 그러나 상대밸류는
+# 같은 일을 하는 회사끼리 견주는 표이므로, 수요처 칸과 통신 비중이 작은
+# 거대 복합기업을 비교군에서 뺀다. 교과서 쪽 파일은 건드리지 않는다.
+CO_SKIP = {
+ '005930': '삼성전자 — 손익이 반도체·가전에 좌우된다',
+ '000660': 'SK하이닉스 — 메모리 반도체가 본업',
+ '035420': 'NAVER — 포털·광고가 본업',
+ '066570': 'LG전자 — 가전·전장이 본업',
+ '012450': '한화에어로스페이스 — 항공엔진·방산이 본업',
+ '047810': '한국항공우주 — 완제기 사업이 본업',
+ '402340': 'SK스퀘어 — 지주회사. 손익이 자회사 지분법에 좌우된다',
+}
 fin  = load('finall');     FIN = fin.get('rows', {})
 sv   = load('stockvals');  SV  = sv.get('map', {})
 qoe  = load('qoe', False).get('co', {})
 bp   = load('bandpos', False); BP = bp.get('co', {})
 prod = load('products', False).get('map', {})
 
+PR_NODES = [n for n in TN['nodes'] if n.get('pr', 1)]
+SKIP_NODES = [n['id'] for n in TN['nodes'] if not n.get('pr', 1)]
 node_of = {}
-for n in TN['nodes']:
+for n in PR_NODES:
     for row in n['ko']:
         code = row[1] if isinstance(row, list) else row
+        if code in CO_SKIP: continue
         node_of.setdefault(code, []).append(n['id'])
 
 CO = {}
@@ -95,7 +112,7 @@ for code in sorted(node_of):
     CO[code] = m
 
 G = {}
-for n in TN['nodes']:
+for n in PR_NODES:
     codes = [(r[1] if isinstance(r, list) else r) for r in n['ko']]
     ms = [CO[c] for c in codes if c in CO]
     def med(k, pos=True):
@@ -143,6 +160,10 @@ out = {'updated': NOW.strftime('%Y-%m-%d %H:%M'),
        'price_updated': sv.get('updated'), 'fin_updated': fin.get('updated'),
        'fin_q': fin.get('asof_quarter'), 'band_updated': bp.get('updated'),
        'n': len(CO), 'count': cnt,
+       'excl_co': CO_SKIP,
+       'excl_nodes': [{'id': n['id'], 't': n['t'], 'nko': len(n['ko'])}
+                      for n in TN['nodes'] if not n.get('pr', 1)],
+       'nnode_all': len(TN['nodes']), 'nnode_peer': len(PR_NODES),
        'basis': 'PER·PBR·ROE = DART 최근 4분기(TTM) 연결 전체. KIS 값은 직전 결산 기준이라 교차검증에만 씀',
        'th': {'cheap': CHEAP, 'dear': DEAR, 'permax': PERMAX, 'minn': MINN, 'kgap': KGAP},
        'co': CO, 'g': G}
@@ -155,7 +176,11 @@ for n in TN['nodes']:
     for r in n['ko']:
         c = r[1] if isinstance(r, list) else r
         m = CO.get(c) or {}
-        rows.append([m.get('n') or (r[0] if isinstance(r, list) else c), c, m.get('cap'), m.get('p') or ''])
+        # 비교군에서 뺀 칸·종목은 CO 에 없다 — 교과서가 쓰는 시총·사업을 지우지 않도록 원값을 남긴다
+        o = r if isinstance(r, list) else [c, c, None, '']
+        rows.append([m.get('n') or o[0], c,
+                     m.get('cap') if m.get('cap') is not None else (o[2] if len(o) > 2 else None),
+                     m.get('p') or (o[3] if len(o) > 3 else '')])
     n['ko'] = sorted(rows, key=lambda x: -(x[2] or 0))
 TN['updated'] = out['updated']
 TN['nco'] = len(CO)

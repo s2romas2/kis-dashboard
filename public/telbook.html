@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>통신 교과서 — 유선·무선·위성 구조와 국내 상장사 지도</title>
-<meta name="description" content="유선·무선·위성 통신의 기본 구조, 5G→6G·스타링크·피지컬 AI 밸류체인, 국내 상장사 199곳의 산업 지형도">
+<meta name="description" content="유선·무선·위성 통신의 기본 구조, 5G→6G·스타링크·피지컬 AI 밸류체인, 국내 상장사 201곳의 산업 지형도">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
 <style>
 /* 레이아웃: 단일 컬럼 본문 + 좌측 장 번호. 색은 분야를 뜻한다 — 무선·유선·위성. */
@@ -292,7 +292,7 @@ footer li{margin-bottom:5px}
   그리고 휴머노이드·AI 글래스·자율주행이 왜 이 망을 다시 짓게 만드는지.</p>
   <div class="spec"><i style="background:var(--wd)"></i><i style="background:var(--wl)"></i><i style="background:var(--cz)"></i><i style="background:var(--st)"></i></div>
   <div class="meta">
-    <span><b>작성일</b> 2026-11-25</span>
+    <span><b>작성일</b> 2026-11-25 · <b>보완</b> 2026-12-01 (10장 장비 계보·통신 순도)</span>
     <span><b>표준 근거</b> 3GPP TS 22.186 · 3GPP Rel-20/21 일정</span>
     <span><b>국내 기업 분류</b> 증권사 리포트 2종(2026-05, 2026-07) 재구성</span>
   </div>
@@ -1375,6 +1375,128 @@ GPS는 실내에서 안 되고, 되더라도 수 미터 오차입니다. 공장 
 지금 "6G 수혜"라는 말이 붙은 발주의 대부분은 실제로는 <b>5G 보완 투자</b>(C-밴드 추가, 커버리지 보강, O-RAN 전환)입니다.
 둘을 섞어 읽으면 시점을 몇 년 틀리게 됩니다.
 </div>
+
+<h3>기술 순서로 다시 세운 국내 장비 계보</h3>
+<p>09장 지형도는 <b>산업 구조</b>(후방·핵심·전방)로 칸을 나눴습니다. 같은 기업을 <b>신호가 지나가는 순서</b>로 다시 세우면 "어느 단계에 누가 서 있나"가 한 줄로 보입니다. 아래 회사 이름을 누르면 통신 peer 상대밸류로 넘어갑니다.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 940 416" role="img" aria-label="단말에서 코어망까지 신호가 지나가는 순서와 각 단계의 국내 상장사">
+  <text class="ti" x="16" y="20">신호가 지나가는 순서 — 전파를 쏘는 쪽에서 코어망까지</text>
+
+  <rect x="18"  y="40" width="136" height="68" rx="7" style="fill:var(--surf2)"/>
+  <text class="b" x="86"  y="66" text-anchor="middle" style="font-size:12.5px">① 단말 · 기기</text>
+  <text class="s" x="86"  y="84" text-anchor="middle">스마트폰 · 로봇</text>
+  <text class="s" x="86"  y="99" text-anchor="middle">자동차 · AI글래스</text>
+
+  <rect x="172" y="40" width="136" height="68" rx="7" style="fill:var(--wl-f)"/>
+  <text class="b" x="240" y="66" text-anchor="middle" style="font-size:12.5px;fill:var(--wl)">② 안테나 · RU</text>
+  <text class="s" x="240" y="84" text-anchor="middle">전파를 실제로 쏜다</text>
+  <text class="m" x="240" y="100" text-anchor="middle" style="fill:var(--wl)">MIMO · 빔포밍 · PA</text>
+
+  <rect x="326" y="40" width="136" height="68" rx="7" style="fill:var(--wl-f)"/>
+  <text class="b" x="394" y="66" text-anchor="middle" style="font-size:12.5px;fill:var(--wl)">③ DU · CU</text>
+  <text class="s" x="394" y="84" text-anchor="middle">무선 신호를 처리한다</text>
+  <text class="m" x="394" y="100" text-anchor="middle" style="fill:var(--wl)">O-RAN · vRAN · AI-RAN</text>
+
+  <rect x="480" y="40" width="136" height="68" rx="7" style="fill:var(--wd-f)"/>
+  <text class="b" x="548" y="66" text-anchor="middle" style="font-size:12.5px;fill:var(--wd)">④ 프론트홀</text>
+  <text class="s" x="548" y="84" text-anchor="middle">RU ↔ DU 광 구간</text>
+  <text class="m" x="548" y="100" text-anchor="middle" style="fill:var(--wd)">광트랜시버 · WDM</text>
+
+  <rect x="634" y="40" width="136" height="68" rx="7" style="fill:var(--wd-f)"/>
+  <text class="b" x="702" y="66" text-anchor="middle" style="font-size:12.5px;fill:var(--wd)">⑤ 백홀 · 광전송</text>
+  <text class="s" x="702" y="84" text-anchor="middle">기지국 ↔ 코어 구간</text>
+  <text class="m" x="702" y="100" text-anchor="middle" style="fill:var(--wd)">PTN · POTN · ROADM</text>
+
+  <rect x="788" y="40" width="136" height="68" rx="7" style="fill:var(--cz-f)"/>
+  <text class="b" x="856" y="66" text-anchor="middle" style="font-size:12.5px;fill:var(--cz)">⑥ 코어망</text>
+  <text class="s" x="856" y="84" text-anchor="middle">가입자·서비스 통제</text>
+  <text class="m" x="856" y="100" text-anchor="middle" style="fill:var(--cz)">5G SA · 슬라이싱 · MEC</text>
+
+  <path class="ar" d="M156 74h14M310 74h14M464 74h14M618 74h14M772 74h14"/>
+  <path class="ar" d="M164 69l6 5-6 5M318 69l6 5-6 5M472 69l6 5-6 5M626 69l6 5-6 5M780 69l6 5-6 5"/>
+
+  <text class="lb" x="86"  y="132" text-anchor="middle">삼성전자</text>
+  <text class="lb" x="86"  y="150" text-anchor="middle">LG전자</text>
+
+  <text class="lb" x="240" y="132" text-anchor="middle">케이엠더블유</text>
+  <text class="lb" x="240" y="150" text-anchor="middle">에이스테크</text>
+  <text class="lb" x="240" y="168" text-anchor="middle">RFHIC</text>
+  <text class="lb" x="240" y="186" text-anchor="middle">웨이비스</text>
+  <text class="lb" x="240" y="204" text-anchor="middle">웨이브일렉트로</text>
+
+  <text class="lb" x="394" y="132" text-anchor="middle">에치에프알</text>
+  <text class="lb" x="394" y="150" text-anchor="middle">쏠리드</text>
+  <text class="lb" x="394" y="168" text-anchor="middle">에프알텍</text>
+
+  <text class="lb" x="548" y="132" text-anchor="middle">오이솔루션</text>
+  <text class="lb" x="548" y="150" text-anchor="middle">옵티코어</text>
+  <text class="lb" x="548" y="168" text-anchor="middle">라이콤</text>
+
+  <text class="lb" x="702" y="132" text-anchor="middle">코위버</text>
+  <text class="lb" x="702" y="150" text-anchor="middle">우리넷</text>
+  <text class="lb" x="702" y="168" text-anchor="middle">대한광통신</text>
+  <text class="lb" x="702" y="186" text-anchor="middle">유비쿼스</text>
+  <text class="lb" x="702" y="204" text-anchor="middle">다산네트웍스</text>
+
+  <text class="lb" x="856" y="132" text-anchor="middle">텔코웨어</text>
+  <text class="lb" x="856" y="150" text-anchor="middle">엔텔스</text>
+  <text class="lb" x="856" y="168" text-anchor="middle">이루온</text>
+
+  <rect x="172" y="232" width="752" height="56" rx="7" style="fill:var(--st-f)"/>
+  <text class="b" x="190" y="254" style="font-size:12.5px;fill:var(--st)">전 구간에 붙는 칸 — 시험 · 계측</text>
+  <text class="s" x="190" y="274">깐 다음에 규격대로 나오는지 재야 합니다. 무선 성능을 재는 쪽과 광선로를 잇고 검사하는 쪽이 다릅니다.</text>
+  <text class="lb" x="700" y="256" text-anchor="middle">LIG아큐버</text>
+  <text class="s"  x="700" y="274" text-anchor="middle">무선망 성능·품질</text>
+  <text class="lb" x="846" y="256" text-anchor="middle">이노인스트루먼트</text>
+  <text class="s"  x="846" y="274" text-anchor="middle">광선로 융착·계측</text>
+  <path class="ar" d="M240 212v14M394 212v14M548 212v14M702 212v14M856 212v14" style="stroke:var(--st);stroke-dasharray:3 3"/>
+
+  <rect x="18" y="312" width="906" height="60" rx="7" style="fill:var(--cz-f)"/>
+  <text class="b" x="36" y="334" style="font-size:12.5px;fill:var(--cz)">① ~ ⑥ 전부를 발주하는 쪽 — 통신 서비스</text>
+  <text class="s" x="36" y="354">장비사 매출은 여기서 나옵니다. 설비투자(CAPEX)를 줄이면 위 모든 칸이 동시에 줄어듭니다.</text>
+  <text class="lb" x="640" y="340" text-anchor="middle">SK텔레콤</text>
+  <text class="lb" x="740" y="340" text-anchor="middle">KT</text>
+  <text class="lb" x="846" y="340" text-anchor="middle">LG유플러스</text>
+  <text class="s" x="470" y="398" text-anchor="middle">① 단말과 ⑥ 코어 사이의 네 칸이 세대 전환 때 새로 깔리는 구간입니다 — 발주가 나는 자리</text>
+</svg>
+</div>
+<figcaption><b>세대가 바뀔 때 돈이 움직이는 칸은 ②~⑤입니다.</b> 단말은 교체 주기가 따로 돌고, 코어망은 소프트웨어라 한 번 깔면 업그레이드로 갑니다. 반면 안테나·DU·광 구간은 주파수가 바뀌면 <b>장비를 새로 깔아야</b> 합니다. 그래서 "6G 수혜"라는 말이 이 네 칸에 몰립니다.</figcaption>
+</figure>
+
+<h3>⚠️ 통신 순도 — 칸에 있다고 통신으로 돈 버는 건 아닙니다</h3>
+<p>같은 칸에 있어도 <b>통신 매출 비중</b>은 제각각입니다. 특히 방산·자동화 같은 다른 축이 커진 회사는 통신 사이클이 돌아도 주가가 그쪽을 따라갑니다.</p>
+
+<div class="tw"><table>
+<tr><th>구분</th><th>기업</th><th>근거</th></tr>
+<tr><td class="k" rowspan="2" style="color:var(--wd)">통신이 사실상<br>전부</td><td>텔코웨어</td><td>통신 코어망 솔루션 <b>단일 사업</b></td></tr>
+<tr><td>에프알텍 · 코위버 · 유비쿼스 · 케이엠더블유 · 쏠리드 · 오이솔루션 · LIG아큐버 · 에치에프알</td><td>주력 제품이 모두 통신장비. 사업부문이 통신 하나거나 통신 내 세부 제품군으로만 나뉨</td></tr>
+<tr><td class="k" rowspan="4" style="color:var(--cz)">통신 중심 +<br>다른 축 보유</td><td>우리넷</td><td>광전송이 본업 + <b>양자보안(QKD·PQC)</b> 축. 보안 교과서에도 등재</td></tr>
+<tr><td>옵티코어</td><td>광트랜시버 + <b>자동화 사업</b> 병행</td></tr>
+<tr><td>대한광통신</td><td>광섬유·광케이블 + <b>전력·특수광</b> 사업</td></tr>
+<tr><td>엔텔스</td><td>통신 OSS·BSS가 본업 + <b>AI·클라우드</b> 비중 확대 중</td></tr>
+<tr><td class="k" style="color:var(--warn)">통신이 더 이상<br>주력이 아님</td><td><b>RFHIC</b></td><td><b>2026년 3분기 방산 매출 508억 / 전체 711억 = 방산 71%.</b> GaN 전력증폭기는 통신·방산 양쪽에 쓰이지만, 실적은 방산이 끌고 있습니다<span class="tag t-n">확인·보도</span></td></tr>
+</table></div>
+
+<div class="warnbox">
+<b>RFHIC는 "기술은 통신, 실적은 방산"입니다.</b> 2026년 3분기 매출 711억(+75.5%)·영업이익 217억(+194%)의 동력은 방산 508억이었습니다. GaN 전력증폭기가 6G Massive MIMO에 중요한 부품인 것은 맞지만, <b>통신 투자 사이클만 보고 이 종목을 사면 실제로는 방산 사이클을 사는 것</b>입니다. 같은 이유로 <b>RF머트리얼즈</b>(RF·광통신 패키지)와 <b>RF시스템즈</b>가 RFHIC 계열로 묶여 <b>수직계열화</b> 구조를 이루고 있다는 점도 함께 봐야 합니다.
+</div>
+
+<div class="note">
+<b>반대로 "통신주로 안 보이는데 통신인" 경우도 있습니다.</b> 사업 설명만으로는 걸러지지 않아 09장 색인에 늦게 들어온 두 곳입니다 —
+<b>이노인스트루먼트</b>(광섬유 융착접속기·OTDR, 공시 사업 설명이 "기업 인수 합병"으로 돼 있습니다)와
+<b>엔텔스</b>(통신사 운용지원 솔루션, 설명이 "운용지원솔루션" 한 단어입니다).
+<b>사업 설명 한 줄로 거르는 방식의 한계</b>를 그대로 보여주는 사례라 적어 둡니다.<span class="tag t-n">참고</span>
+</div>
+
+<h3>장비 15곳만 보면 빠지는 것</h3>
+<div class="cards c3">
+<div class="card cz"><h4>발주처 — 통신 3사</h4><p>장비사 매출의 출처입니다. SK텔레콤·KT·LG유플러스의 <b>설비투자 규모와 시점</b>이 위 모든 칸의 상한을 정합니다. 장비 15곳만 보면 <b>수요 쪽 변수를 통째로 빼고</b> 보는 셈입니다.</p></div>
+<div class="card st"><h4>위성 · NTN</h4><p>IMT-2030이 "어디서나 연결"을 6G 능력으로 넣은 이상 <b>비지상망(NTN)</b>은 선택이 아닙니다. 지상 장비 목록에는 <b>한화시스템 · 인텔리안테크 · AP위성 · 제노코 · 컨텍</b>이 안 들어옵니다. 11장에서 따로 다룹니다.</p></div>
+<div class="card wl"><h4>같은 칸의 경쟁사</h4><p>케이엠더블유 옆에 <b>에이스테크</b>(기지국 안테나), RFHIC 옆에 <b>웨이비스</b>(GaN RF 칩)와 <b>RF머트리얼즈</b>(RF·광통신 패키지)가 있습니다. 한 칸에 한 곳만 보면 <b>점유율이 옮겨 가는 것을 못 봅니다</b>.</p></div>
+</div>
+<p class="src">09장 색인은 사업 설명 전수 검색으로 추린 <b>201곳</b>입니다. 위 15곳은 그 가운데 "5G→6G 기술 순서에 직접 올라오는" 기업을 추린 것이고, <b>나머지가 통신과 무관하다는 뜻이 아닙니다</b>.</p>
 </section>
 
 <section id="c11">
@@ -1927,7 +2049,7 @@ var NAMES=Object.keys(CODE).filter(function(s){return s.length>=3;}).sort(functi
 function ko(ch){return /[가-힣]/.test(ch);} function az(ch){return /[A-Za-z0-9]/.test(ch);}
 function walk(root){
   if(!root) return;
-  var SKIP={A:1,BUTTON:1,SCRIPT:1,STYLE:1,TH:1,INPUT:1,SELECT:1,OPTION:1};
+  var SKIP={A:1,BUTTON:1,SCRIPT:1,STYLE:1,TH:1,INPUT:1,SELECT:1,OPTION:1,svg:1};
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     for(var p=n.parentNode;p&&p!==root;p=p.parentNode){ if(SKIP[p.nodeName]) return NodeFilter.FILTER_REJECT; }
     return n.nodeValue && n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;}});
@@ -2043,7 +2165,7 @@ function drawIdx(){
 iq.addEventListener('input',drawIdx);
 drawIdx();
 ['#gmap','#c10','#c11','#c12'].forEach(function(sel){ walk(document.querySelector(sel)); });
-svglink('#c8');
+['#c8','#c10'].forEach(svglink);
 }
 fetch('/data/telnodes.json').then(function(r){return r.json();}).then(function(d){
   boot(d.nodes.map(function(n){return {id:n.id,b:n.b,ic:n.ic,t:n.t,e:n.e,gl:n.gl,ko:n.ko};}));

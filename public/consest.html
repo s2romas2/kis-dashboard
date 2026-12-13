@@ -1,0 +1,231 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>컨센서스 추적 — 누가 전망을 내렸나</title>
+<meta name="description" content="분기·연간 영업이익 컨센서스의 일별 변동을 잡고, 직전에 리포트를 낸 증권사로 범인을 좁힌다">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+:root{--bg:#faf8f5;--surf:#fff;--surf2:#f3f0ea;--sunk:#efebe3;--ink:#1b1a17;--ink2:#4a473f;--ink3:#817c70;
+ --line:#ddd7cb;--line2:#c8c0af;--dn:#a1130f;--up:#0b6f67;--acc:#6429c4;--warn:#8a5a00;--on:#fff;
+ --f-d:'IBM Plex Sans KR',system-ui,sans-serif;--f-b:'Noto Sans KR',system-ui,sans-serif;--f-m:'IBM Plex Mono',ui-monospace,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14151a;--surf:#1c1e25;--surf2:#23262f;--sunk:#101116;
+ --ink:#eceaf2;--ink2:#b4b1bf;--ink3:#817e8d;--line:#30333d;--line2:#434753;--dn:#ff7b72;--up:#2fcfbf;--acc:#b196ff;--warn:#e3b24a;--on:#14151a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14151a;--surf:#1c1e25;--surf2:#23262f;--sunk:#101116;--ink:#eceaf2;--ink2:#b4b1bf;
+ --ink3:#817e8d;--line:#30333d;--line2:#434753;--dn:#ff7b72;--up:#2fcfbf;--acc:#b196ff;--warn:#e3b24a;--on:#14151a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-b);font-size:16px;line-height:1.75}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--f-d);font-weight:700;line-height:1.3;margin:0}
+.hero{background:var(--sunk);border-bottom:1px solid var(--line);padding:46px 0 30px}
+.eyebrow{font-family:var(--f-m);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.hero h1{font-size:clamp(28px,6vw,46px);letter-spacing:-.03em}
+.hero .sub{font-size:clamp(15px,2.2vw,18px);color:var(--ink2);max-width:42em;margin-top:14px;font-weight:300}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:var(--ink3);margin-top:18px}
+.meta b{color:var(--ink2);font-weight:500}
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(20px,3.6vw,27px);letter-spacing:-.02em;margin-bottom:6px}
+.lede{font-size:16px;color:var(--ink2);max-width:44em;margin:4px 0 20px;font-weight:300}
+.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:20px 0}
+.k{background:var(--surf);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.k .lb{font-size:12px;color:var(--ink3);font-family:var(--f-d);font-weight:600}
+.k .v{font-family:var(--f-m);font-size:26px;font-weight:600;display:block;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.k .d{font-size:12px;color:var(--ink3);line-height:1.5}
+.k.dn .v{color:var(--dn)} .k.up .v{color:var(--up)}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:620px}
+th{text-align:left;font-family:var(--f-d);font-weight:600;font-size:12px;color:var(--ink3);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top;line-height:1.55}
+tr:last-child td{border-bottom:0}
+td.k2{color:var(--ink);font-weight:500;white-space:nowrap}
+td.n{font-family:var(--f-m);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;color:var(--ink)}
+td.dn{color:var(--dn);font-weight:600} td.up{color:var(--up);font-weight:600}
+.tag{font-family:var(--f-m);font-size:10.5px;padding:2px 7px;border-radius:4px;display:inline-block;margin:1px 2px 1px 0}
+.t-b{background:var(--surf2);color:var(--ink2);border:1px solid var(--line2)}
+.t-n{background:var(--surf2);color:var(--ink3)}
+.note{background:var(--surf2);border-radius:9px;padding:13px 15px;font-size:13.5px;color:var(--ink2);margin:16px 0;line-height:1.7}
+.note b{color:var(--ink)}
+.warn{background:var(--surf);border:1px solid var(--line);border-left:3px solid var(--dn);border-radius:9px;padding:13px 15px;font-size:13.5px;color:var(--ink2);margin:16px 0;line-height:1.7}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 10px}
+.bar input,.bar select{font-family:var(--f-b);font-size:14px;padding:8px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surf);color:var(--ink)}
+.bar input{flex:1;min-width:180px}
+.cnt{font-family:var(--f-m);font-size:11.5px;color:var(--ink3)}
+.chartbox{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 12px 10px;margin:16px 0}
+.ct{font-family:var(--f-d);font-weight:600;font-size:13.5px;color:var(--ink2);margin:0 4px 8px}
+.cwrap{position:relative;height:320px}
+.src{font-family:var(--f-m);font-size:11px;color:var(--ink3);line-height:1.6}
+.toggle{position:fixed;right:14px;top:14px;z-index:20;background:var(--surf);border:1px solid var(--line2);color:var(--ink2);border-radius:8px;padding:6px 11px;font-size:12px;font-family:var(--f-d);cursor:pointer}
+footer{border-top:1px solid var(--line);padding:28px 0 42px;font-size:13px;color:var(--ink3);line-height:1.75}
+footer h4{font-size:13px;color:var(--ink2);margin:0 0 8px}
+footer ol{margin:0;padding-left:1.3em} footer li{margin-bottom:5px}
+</style></head><body>
+<script src="/nav.js" defer></script>
+<button class="toggle" id="tg" type="button">테마</button>
+<header class="hero"><div class="wrap">
+ <div class="eyebrow">컨센서스 추적</div>
+ <h1>누가 전망을 내렸나</h1>
+ <p class="sub">분기마다 <b>3개월전 · 2개월전 · 1개월전 · 발표직전</b> 영업이익 컨센서스와 <b>실제 실적</b>이 남아 있습니다.
+ 그 궤적에서 <b>하향 조정 구간</b>을 잡고, 같은 기간 리포트를 낸 증권사를 붙입니다.
+ 숫자는 모두 <b>컨센서스 평균</b>입니다 — 증권사별 추정치는 공개 경로에 없습니다.</p>
+ <div class="meta">
+  <span><b>갱신</b> <i id="upd">—</i></span>
+  <span><b>추적 종목</b> <i id="nco">—</i></span>
+  <span><b>출처</b> FnGuide 어닝서프라이즈 · 리포트 발간 메타</span>
+  <span><b>계정</b> 영업이익 · K-IFRS(연결)</span>
+ </div>
+</div></header>
+<main class="wrap">
+
+<section>
+<h2>오늘</h2>
+<div class="kpi" id="kpi"></div>
+<div class="warn" id="day0" hidden><b>추적 1일차입니다.</b> 과거 컨센서스를 주는 공개 소스가 없어 소급이 안 됩니다.
+오늘 값이 기준선이고, <b>하향·상향 감지는 내일부터</b> 쌓입니다. 적중률은 다음 분기 실적이 나올 때 첫 판정이 생깁니다.</div>
+</section>
+
+<section>
+<h2>① 전망이 내려간 구간</h2>
+<p class="lede">컨센서스 궤적이 <b id="bd">3</b>% 이상 내려간 구간입니다.
+<code>m3→m2</code>는 3개월전에서 2개월전으로, <code>m1→pre</code>는 1개월전에서 발표직전으로 바뀐 것입니다 —
+<b>발표가 가까워질수록 내려갔다면</b> 그 분기를 실제로 안 좋게 본 것입니다.</p>
+<div class="bar">
+ <input id="q1" type="search" placeholder="종목명 · 증권사로 검색" autocomplete="off">
+ <select id="f1"><option value="all">전체 구간</option><option value="m1→pre">발표직전 하향만</option></select>
+ <span class="cnt" id="c1"></span>
+</div>
+<div class="tw"><table id="t1"><thead><tr><th>종목</th><th>분기</th><th>구간</th><th>이전</th><th>변경</th><th>낙폭</th><th>그 기간 리포트 발간 — 후보</th></tr></thead><tbody></tbody></table></div>
+<div class="note"><b>후보가 비어 있는 경우가 많은 것이 정상입니다.</b> 대시보드가 모으는 리포트는 한경컨센서스에 올라온 것뿐이고,
+종목별로는 성글게 쌓입니다. <b>후보가 1~2곳으로 좁혀진 건만 신호로 보시면 됩니다.</b></div>
+</section>
+
+<section>
+<h2>② 컨센서스가 실제를 얼마나 맞혔나</h2>
+<p class="lede"><b>발표직전 컨센서스</b>와 <b>실제 실적</b>의 괴리입니다. 추정 기준 <b>±10% 안</b>이면 적중으로 셉니다.
+적자 구간은 퍼센트가 무의미해 집계에서 빼고 표시만 합니다.</p>
+<div class="bar">
+ <input id="q2" type="search" placeholder="종목명으로 검색" autocomplete="off">
+ <select id="f2"><option value="all">전체</option><option value="ok">적중만</option><option value="no">빗나감만</option></select>
+ <span class="cnt" id="c2"></span>
+</div>
+<div class="tw"><table id="t2"><thead><tr><th>종목</th><th>분기</th><th>발표직전 컨센</th><th>실제</th><th>괴리</th><th>판정</th></tr></thead><tbody></tbody></table></div>
+<div class="note"><b>종목별 적중률이 곧 "그 종목 컨센서스의 신뢰도"입니다.</b>
+꾸준히 ±수% 안에 들어오는 종목은 커버 애널리스트들이 회사 가이던스를 제대로 받고 있다는 뜻이고,
+수십 %씩 빗나가는 종목은 리포트의 전망치를 그대로 믿기 어렵다는 뜻입니다.</div>
+<div class="bar" style="margin-top:22px"><span class="cnt">종목별 적중률 — 판정 2건 이상</span></div>
+<div class="tw"><table id="t3"><thead><tr><th>종목</th><th>판정</th><th>적중</th><th>적중률</th><th>평균 절대괴리</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+<h2>③ 종목별 컨센서스 궤적</h2>
+<div class="bar"><select id="sel"></select><span class="cnt" id="c3"></span></div>
+<div class="chartbox"><p class="ct" id="ctt">—</p><div class="cwrap"><canvas id="cv"></canvas></div></div>
+<p class="src">막대가 왼쪽에서 오른쪽으로 내려가면 그 분기 전망을 계속 깎은 것이고, 올라가면 올린 것입니다. 마지막 칸이 실제입니다.</p>
+</section>
+</main>
+<footer><div class="wrap">
+<h4>이 화면이 할 수 있는 것과 없는 것</h4>
+<ol>
+<li><b>할 수 있는 것</b> — 분기·연간 영업이익 <b>컨센서스 평균</b>의 변동 감지, 변동 직전 리포트 발간 증권사 후보 제시, 컨센서스 대비 실제 실적 괴리 적립</li>
+<li><b>할 수 없는 것</b> — <b>증권사별</b> 영업이익 추정치와 그에 따른 증권사별 적중률. 이 숫자는 리포트 PDF 본문에만 있고, 네이버는 평균만·KIS는 한국투자증권 단독만 공개합니다</li>
+<li><b>소급 불가</b> — 과거 컨센서스를 주는 공개 소스가 없습니다. 추적을 시작한 날부터 쌓입니다</li>
+<li><b>후보는 후보</b> — 발간일 역추적은 인과를 증명하지 않습니다. 같은 날 다른 이유로 평균이 움직였을 수 있습니다</li>
+</ol>
+<p style="margin-top:14px">출처 — 네이버 Npay 증권 <code>finance/quarter</code>·<code>finance/annual</code>(FnGuide 컨센서스), 대시보드 <code>reports.json</code>(한경컨센서스 발간 메타).
+투자 판단의 근거가 아니라 변화를 기록하는 장치입니다.</p>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tg=document.getElementById('tg');
+const mode=()=>document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+tg.onclick=()=>{document.documentElement.setAttribute('data-theme',mode()==='dark'?'light':'dark');if(D)draw();};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const num=v=>v==null?'—':Math.round(v).toLocaleString('ko-KR');
+let D=null,CH=null;
+
+function kpi(){
+  const st=D.stat||{};
+  document.getElementById('kpi').innerHTML=
+   `<div class="k dn"><span class="lb">하향 구간</span><span class="v">${st.ncut??0}</span><span class="d">최근 4개 분기 누적</span></div>`+
+   `<div class="k"><span class="lb">컨센서스 적중률</span><span class="v">${st.rate==null?'—':st.rate+'%'}</span><span class="d">유효 ${st.nhit||0}건 중 ${st.ok||0}건이 ±${(D.basis||{}).hitpc||10}% 이내</span></div>`+
+   `<div class="k"><span class="lb">추적 종목</span><span class="v">${st.nhit?D.got:0}</span><span class="d">컨센서스 보유 / 전체 ${D.n||0}</span></div>`+
+   `<div class="k"><span class="lb">적자 구간</span><span class="v">${st.nloss??0}</span><span class="d">건 — 집계 제외, 표시만</span></div>`;
+  document.getElementById('upd').textContent=D.updated||'—';
+  document.getElementById('nco').textContent=(D.got||0)+'종목 (컨센서스 보유)';
+  const bd=document.getElementById('bd'); if(bd) bd.textContent=(D.basis||{}).minchg??3;
+  const d0=document.getElementById('day0'); if(d0) d0.hidden=true;
+}
+function t1(){
+  const q=(document.getElementById('q1').value||'').trim(), f=document.getElementById('f1').value;
+  const rows=(D.cuts||[]).filter(x=>{
+    if(f!=='all'&&x.leg!==f)return false;
+    if(!q)return true;
+    return (x.n+' '+(x.why||[]).map(w=>w.b).join(' ')).includes(q);}).sort((a,b)=>a.pct-b.pct);
+  document.getElementById('t1').tBodies[0].innerHTML=rows.slice(0,500).map(x=>{
+    const why=(x.why||[]).length?(x.why||[]).map(w=>`<span class="tag t-b" title="${esc(w.t)}">${esc(w.b)} ${w.d.slice(5)}</span>`).join(''):'<span class="tag t-n">없음</span>';
+    return `<tr><td class="k2">${esc(x.n)}</td><td class="n">${esc(x.q)}</td><td><code>${esc(x.leg)}</code></td>`+
+     `<td class="n">${num(x.from)}</td><td class="n">${num(x.to)}</td><td class="n dn">${x.pct}%</td><td>${why}</td></tr>`;}).join('')
+    ||'<tr><td colspan="7" style="text-align:center;color:var(--ink3)">해당 조건의 하향 구간이 없습니다.</td></tr>';
+  document.getElementById('c1').textContent=rows.length+'건';
+}
+function t2(){
+  const q=(document.getElementById('q2').value||'').trim(), f=document.getElementById('f2').value;
+  const pc=(D.basis||{}).hitpc||10;
+  const rows=(D.hits||[]).filter(h=>{
+    if(q&&!h.n.includes(q))return false;
+    if(f==='ok')return !h.loss&&h.gap!=null&&Math.abs(h.gap)<=pc;
+    if(f==='no')return !h.loss&&h.gap!=null&&Math.abs(h.gap)>pc;
+    return true;}).sort((a,b)=>(b.q||'').localeCompare(a.q||''));
+  document.getElementById('t2').tBodies[0].innerHTML=rows.slice(0,500).map(h=>{
+    const ok=!h.loss&&h.gap!=null&&Math.abs(h.gap)<=pc;
+    const tag=h.loss?'<span class="tag t-n">적자 — 집계 제외</span>':`<span class="tag ${ok?'t-b':'t-n'}">${ok?'적중':'빗나감'}</span>`;
+    return `<tr><td class="k2">${esc(h.n)}</td><td class="n">${esc(h.q)}</td><td class="n">${num(h.est)}</td>`+
+     `<td class="n">${num(h.act)}</td><td class="n ${h.gap<0?'dn':'up'}">${h.gap==null?'—':(h.gap>0?'+':'')+h.gap+'%'}</td><td>${tag}</td></tr>`;}).join('')
+    ||'<tr><td colspan="6" style="text-align:center;color:var(--ink3)">해당 조건의 판정이 없습니다.</td></tr>';
+  document.getElementById('c2').textContent=rows.length+'건';
+}
+function t3(){
+  const pc=(D.basis||{}).hitpc||10, by={};
+  (D.hits||[]).forEach(h=>{if(h.loss||h.gap==null)return;
+    (by[h.c]=by[h.c]||{n:h.n,a:[]}).a.push(Math.abs(h.gap));});
+  const rows=Object.values(by).filter(x=>x.a.length>=2).map(x=>({
+    n:x.n,k:x.a.length,ok:x.a.filter(g=>g<=pc).length,
+    avg:Math.round(x.a.reduce((s,v)=>s+v,0)/x.a.length*10)/10}))
+   .sort((a,b)=>(b.ok/b.k-a.ok/a.k)||(a.avg-b.avg));
+  document.getElementById('t3').tBodies[0].innerHTML=rows.map(r=>
+    `<tr><td class="k2">${esc(r.n)}</td><td class="n">${r.k}</td><td class="n">${r.ok}</td>`+
+    `<td class="n ${r.ok/r.k>=.6?'up':(r.ok/r.k<=.34?'dn':'')}">${Math.round(r.ok/r.k*100)}%</td><td class="n">${r.avg}%</td></tr>`).join('')
+    ||'<tr><td colspan="5" style="text-align:center;color:var(--ink3)">판정 2건 이상인 종목이 아직 없습니다.</td></tr>';
+}
+function draw(){
+  const code=document.getElementById('sel').value, o=(D.co||{})[code]; if(!o)return;
+  const qs=(o.q||[]).filter(r=>['m3','m2','m1','pre','act'].some(k=>r[k]!=null));
+  if(CH)CH.destroy();
+  document.getElementById('ctt').textContent=`${o.n} — 분기별 영업이익 컨센서스 궤적과 실제 (억원)`;
+  const keys=[['m3','3개월전'],['m2','2개월전'],['m1','1개월전'],['pre','발표직전'],['act','실제']];
+  const ramp=['--line2','--ink3','--ink2','--acc','--dn'];
+  CH=new Chart(document.getElementById('cv'),{type:'bar',
+   data:{labels:qs.map(r=>r.q),datasets:keys.map((k,i)=>({label:k[1],data:qs.map(r=>r[k[0]]),
+     backgroundColor:cv(ramp[i]),borderRadius:3,barPercentage:.86,categoryPercentage:.82}))},
+   options:{responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{color:cv('--ink2'),font:{family:"'Noto Sans KR'",size:12},boxHeight:10,boxWidth:12}},
+     tooltip:{backgroundColor:cv('--surf2'),titleColor:cv('--ink'),bodyColor:cv('--ink2'),
+      borderColor:cv('--line2'),borderWidth:1,
+      callbacks:{label:c=>c.parsed.y==null?null:`${c.dataset.label} ${num(c.parsed.y)}억`}}},
+    scales:{x:{grid:{display:false},ticks:{color:cv('--ink3'),font:{size:11,family:"'IBM Plex Mono'"}}},
+      y:{grid:{color:cv('--line')},border:{display:false},
+         ticks:{color:cv('--ink3'),font:{size:11,family:"'IBM Plex Mono'"},callback:v=>num(v)}}}}});
+  const cut=(D.cuts||[]).filter(x=>x.c===code).length;
+  document.getElementById('c3').textContent=`하향 구간 ${cut}건`;
+}
+fetch('/data/consest.json').then(r=>r.json()).then(d=>{
+  D=d; kpi(); t1(); t2(); t3();
+  const sel=document.getElementById('sel');
+  sel.innerHTML=Object.entries(D.co||{}).sort((a,b)=>a[1].n.localeCompare(b[1].n,'ko'))
+    .map(([c,o])=>`<option value="${c}">${esc(o.n)} (${c})</option>`).join('');
+  sel.onchange=draw; draw();
+  document.getElementById('q1').addEventListener('input',t1);
+  document.getElementById('f1').addEventListener('change',t1);
+  document.getElementById('q2').addEventListener('input',t2);
+  document.getElementById('f2').addEventListener('change',t2);
+}).catch(e=>{document.getElementById('kpi').textContent='데이터를 불러오지 못했습니다: '+e.message;});
+</script></body></html>

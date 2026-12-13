@@ -1,0 +1,33 @@
+name: consest (컨센서스 추정 추적)
+on:
+  schedule:
+    # 08:20 · 20:20 KST — 리포트 수집(09:00) 보다 먼저 한 번, 장 마감 뒤 한 번
+    - cron: '20 23,11 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['consest.py', '.github/workflows/consest.yml']
+permissions:
+  contents: write
+concurrency:
+  group: consest
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: 컨센서스 수집
+        env:
+          SLEEP: '0.35'
+        run: python consest.py
+      - name: 커밋
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/consest.json || true
+          git diff --staged --quiet || git commit -m "컨센서스 추정 추적 갱신"
+          git pull --rebase --autostash || true
+          git push

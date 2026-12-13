@@ -50,6 +50,10 @@ qoe  = load('qoe', False).get('co', {})
 bp   = load('bandpos', False); BP = bp.get('co', {})
 prod = load('products', False).get('map', {})
 
+# 상장명 보정 — products.json(KIS)에 구 사명이 남아 있는 건을 1차 확인 후 덮어쓴다.
+#   136540 : 윈스테크넷(주) → 윈스주식회사 (investing.com 종목 프로필 "윈스주식회사(구 윈스테크넷(주))" 확인)
+RENAME = {'136540': '윈스'}
+
 PR_NODES = [n for n in TN['nodes'] if n.get('pr', 1)]
 SKIP_NODES = [n['id'] for n in TN['nodes'] if not n.get('pr', 1)]
 node_of = {}
@@ -65,7 +69,7 @@ for code in sorted(node_of):
     f = FIN.get(code) or {}
     s = SV.get(code) or [None] * 5
     kpbr, kper, cap, px, kroe = s
-    m = {'c': code, 'n': p.get('n') or f.get('n') or code,
+    m = {'c': code, 'n': RENAME.get(code) or p.get('n') or f.get('n') or code,
          'p': (p.get('p') or '')[:52], 'g': node_of[code],
          'cap': cap, 'px': px, 'kper': kper, 'kpbr': kpbr, 'kroe': kroe,
          'fl': [], 'sec': f.get('sec'), 'q': f.get('q'), 'fs': f.get('fs')}
@@ -178,12 +182,13 @@ for n in TN['nodes']:
         m = CO.get(c) or {}
         # 비교군에서 뺀 칸·종목은 CO 에 없다 — 교과서가 쓰는 시총·사업을 지우지 않도록 원값을 남긴다
         o = r if isinstance(r, list) else [c, c, None, '']
-        rows.append([m.get('n') or o[0], c,
+        rows.append([m.get('n') or RENAME.get(c) or o[0], c,
                      m.get('cap') if m.get('cap') is not None else (o[2] if len(o) > 2 else None),
                      m.get('p') or (o[3] if len(o) > 3 else '')])
     n['ko'] = sorted(rows, key=lambda x: -(x[2] or 0))
 TN['updated'] = out['updated']
-TN['nco'] = len(CO)
+# 교과서가 읽는 값이므로 peer 비교군(len(CO))이 아니라 분류에 실린 종목 전체를 센다
+TN['nco'] = len({(r[1] if isinstance(r, list) else r) for n in TN['nodes'] for r in n['ko']})
 with open(os.path.join(D, 'telnodes.json'), 'w', encoding='utf-8') as f:
     json.dump(TN, f, ensure_ascii=False, separators=(',', ':'))
 

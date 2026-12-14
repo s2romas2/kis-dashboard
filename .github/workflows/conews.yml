@@ -1,0 +1,36 @@
+name: 기업 소식지 수집
+on:
+  schedule:
+    - cron: '40 21 * * *'   # 매일 06:40 KST
+    - cron: '40 4 * * 1-5'  # 월~금 13:40 KST
+  workflow_dispatch: {}
+  push:
+    paths: ['conews.py']
+permissions:
+  contents: write
+concurrency:
+  group: conews
+  cancel-in-progress: false
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 수집 (Google News RSS · 키 불필요)
+        env:
+          MAXRUN: '260'
+          BUDGET_MIN: '15'
+        run: python conews.py
+      - name: 결과 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/conews public/data/conews_idx.json
+          git commit -m "기업 소식지 갱신" || echo "변경 없음"
+          git pull --rebase origin main || true
+          git push || (git pull --rebase origin main && git push) || true

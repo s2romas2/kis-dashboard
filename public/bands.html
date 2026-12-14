@@ -34,7 +34,7 @@ a.back { font-size:12.5px; color:#2f6df6; text-decoration:none; }
     <div>
       <h1>📉 PER·PBR 밴드 <span style="display:inline-block;background:#f0f4fa;color:#5b6472;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:600;vertical-align:3px">10개년 기준 · 매일 갱신</span></h1>
       <div class="sub">종목을 검색하면 10년치 밸류에이션 밴드(주가 vs 이익·자산가치 배수선)를 보여줍니다</div>
-      <div style="margin-top:6px"><a class="back" href="/">← 섹터 대시보드</a> &nbsp; <a class="back" href="/valuefilter.html">🎯 밸류 필터</a></div>
+      <div style="margin-top:6px"><a class="back" href="/">← 섹터 대시보드</a> &nbsp; <a class="back" href="/valuefilter.html">🎯 밸류 필터</a> &nbsp; <a class="back" href="/conews.html" id="newsLink">📰 기업 소식지</a></div>
     </div>
     <div class="meta" id="meta">불러오는 중…</div>
   </header>
@@ -47,6 +47,14 @@ a.back { font-size:12.5px; color:#2f6df6; text-decoration:none; }
 
   <div id="result" style="display:none">
     <div class="panel"><div id="posline" style="margin-bottom:4px"></div><div class="hint" id="posdesc"></div></div>
+    <div class="panel" id="growPanel"><h2 id="growTitle">성장 흐름 — 수주잔고·매출·영업이익·순이익 증감률 (YoY)</h2>
+      <div class="hint" id="growHint" style="margin-bottom:6px"></div>
+      <div class="chart-box" style="height:300px"><canvas id="growChart"></canvas></div>
+    </div>
+    <div class="panel" id="blPanel"><h2 id="blTitle">수주잔고량 (분기 말, 억원)</h2>
+      <div class="hint" id="blHint" style="margin-bottom:6px"></div>
+      <div class="chart-box" style="height:240px"><canvas id="blChart"></canvas></div>
+    </div>
     <div class="panel"><h2 id="perTitle">PER 밴드</h2><div class="chart-box"><canvas id="perBand"></canvas></div>
       <div class="hint"><b>파란 굵은 선=수정주가</b>, 회색 실선=그 시점 주당순이익(EPS TTM, 최근 4개 분기 합)×<b>고정 PER 배수 6개</b>(최근 10년 유효 PER의 최소~최대를 균등 6단계로 나눠 10년 내내 고정). 밴드 가격은 EPS 변화에 따라 움직이고 배수는 바뀌지 않아서, 주가가 역사적 상단을 넘으면 밴드 위로, 하단보다 싸지면 밴드 아래로 그대로 벗어나 보입니다. 적자(EPS≤0) 기간은 유효 PER 산정에서 제외되고 밴드가 비어 있습니다.</div></div>
     <div class="panel" id="costPanel">
@@ -101,6 +109,64 @@ function drawV(){
       }}}},
     scales:{x:{ticks:{maxTicksLimit:12,font:{size:10}},grid:{display:false}},
       y:{grid:{color:'#f0f2f5'},ticks:{font:{size:10},callback:v=>Number(v).toLocaleString()}}}}});
+}
+let growC=null, blC=null, BLOG=null; // 수주잔고: semipeer/cospeer/robopeer_backlog.json 병합 (정기보고서 수주상황 표)
+async function loadBacklog(){
+  if(BLOG) return BLOG; BLOG={};
+  for(const f of ['semipeer','cospeer','robopeer']){
+    try{ const j=await (await fetch('/data/'+f+'_backlog.json?t='+Date.now())).json(); Object.assign(BLOG, j.co||{}); }catch(e){}
+  }
+  return BLOG;
+}
+const yoy=(a,b)=>(a==null||b==null)?null:(b<=0?null:Math.round((a-b)/Math.abs(b)*1000)/10); // 기준이 0·적자면 증감률 성립 안 함
+async function drawGrow(d, code){
+  const gp=document.getElementById('growPanel'), bp=document.getElementById('blPanel');
+  const qs=(d.qs||[]).filter(x=>x[1]!=null||x[2]!=null||x[3]!=null);
+  await loadBacklog();
+  const bl=(BLOG[code]&&BLOG[code].s)||[];
+  const blq={}; bl.forEach(x=>{ if(x.eok!=null) blq[x.q]=x; });
+  if(qs.length<5){ gp.style.display='none'; bp.style.display='none'; return; }
+  gp.style.display='';
+  const CAP=300; // 표시는 ±300%로 자른다(기저효과 과장 방지, semipeer와 같은 규칙) — 툴팁은 실제값
+  const clip=v=>v==null?null:Math.max(-CAP,Math.min(CAP,v));
+  const labels=qs.slice(4).slice(-16).map(x=>x[0]); // 최근 4년(16분기)
+  const idx={}; qs.forEach((x,i)=>idx[x[0]]=i);
+  const raw={}; const ser=k=>{ raw[k]={}; return labels.map(l=>{ const i=idx[l]; const v=yoy(qs[i][k], qs[i-4][k]); raw[k][l]=v; return clip(v); }); };
+  const blraw={}; const blyoy=labels.map(l=>{ const c=blq[l]; if(!c) return null; const [y,q]=l.split('Q'); const p=blq[(+y-1)+'Q'+q]; const v=p? yoy(c.eok,p.eok) : null; blraw[l]=v; return clip(v); });
+  const hasBL=blyoy.some(v=>v!=null);
+  document.getElementById('growTitle').textContent=d.name+' — 성장 흐름: 수주잔고·매출·영업이익·순이익 증감률 (전년 동기 대비, %)';
+  document.getElementById('growHint').textContent=(hasBL?'막대 = 수주잔고 YoY(정기보고서 수주상황 표) · ':'수주잔고 YoY 없음(정기보고서에 수주상황 표가 없거나 단위 불명) · ')+'선 = 분기 매출·영업이익·순이익 YoY(DART 단일분기). 기준 분기가 적자·0이면 증감률을 그리지 않습니다(흑자전환은 툴팁 참고). 표시는 ±300%에서 자르고 실제값은 툴팁에.';
+  if(growC) growC.destroy();
+  const ds=[];
+  if(hasBL) ds.push({type:'bar',label:'수주잔고 YoY',data:blyoy,backgroundColor:'rgba(180,83,9,.55)',borderColor:'#b45309',borderWidth:1,borderRadius:2,barPercentage:.6,order:2});
+  ds.push({type:'line',label:'매출 YoY',data:ser(1),borderColor:'#2f6df6',backgroundColor:'transparent',borderWidth:2.2,pointRadius:2,tension:.3,spanGaps:false,order:1});
+  ds.push({type:'line',label:'영업이익 YoY',data:ser(2),borderColor:'#0e9f5a',backgroundColor:'transparent',borderWidth:2.2,pointRadius:2,tension:.3,spanGaps:false,order:1});
+  ds.push({type:'line',label:'순이익 YoY',data:ser(3),borderColor:'#7e22ce',backgroundColor:'transparent',borderWidth:2,pointRadius:2,borderDash:[5,3],tension:.3,spanGaps:false,order:1});
+  growC=new Chart(document.getElementById('growChart'),{data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:11,font:{size:11}}},tooltip:{callbacks:{
+      label:ctx=>{ const l=ctx.label, i=idx[l]; const k={ '매출 YoY':1,'영업이익 YoY':2,'순이익 YoY':3}[ctx.dataset.label];
+        if(k){ const cur=qs[i][k], base=qs[i-4][k]; const v=raw[k][l];
+          return ctx.dataset.label.replace(' YoY','')+': '+(cur==null?'—':Number(cur).toLocaleString()+'억')+' (전년 '+(base==null?'—':Number(base).toLocaleString()+'억')+') → '+(v==null?(base!=null&&base<=0&&cur>0?'흑자전환':'—'):(v>0?'+':'')+v+'%'); }
+        const c=blq[l], v=blraw[l]; return '수주잔고: '+Number(c.eok).toLocaleString()+'억 → '+(v>0?'+':'')+v+'% YoY'; } }}},
+    scales:{x:{ticks:{maxTicksLimit:12,font:{size:10}},grid:{display:false}},
+      y:{grid:{color:'#f0f2f5'},ticks:{font:{size:10},callback:v=>v+'%'}}}}});
+  // 수주잔고량 (절대값, 억원) — 같은 분기 매출과 나란히
+  const blrows=bl.filter(x=>x.eok!=null);
+  if(!blrows.length){ bp.style.display=''; document.getElementById('blTitle').textContent=d.name+' — 수주잔고량'; document.getElementById('blHint').textContent='정기보고서(사업·반기·분기)의 「수주상황」 표에서 분기 말 잔고를 읽습니다. 이 회사는 표가 없거나(미공시) 달러 표기라 잔고를 싣지 않았습니다. 반도체·화장품·로봇 peer 종목 중 50곳이 공시합니다.'; if(blC){blC.destroy();blC=null;} document.getElementById('blChart').parentElement.style.display='none'; return; }
+  document.getElementById('blChart').parentElement.style.display='';
+  bp.style.display='';
+  const bll=blrows.map(x=>x.q);
+  const rv=bll.map(l=>{ const i=idx[l]; return i!=null?qs[i][1]:null; });
+  const last=blrows[blrows.length-1];
+  document.getElementById('blTitle').textContent=d.name+' — 수주잔고량 (분기 말, 억원) · 최근 '+last.q+' '+Number(last.eok).toLocaleString()+'억'+(last.yoy!=null?' (YoY '+(last.yoy>0?'+':'')+last.yoy+'%)':'');
+  document.getElementById('blHint').textContent='출처: 정기보고서 「수주상황」 표(접수번호 '+last.rcept+'), 단위 '+(last.u||'')+' · 비교용 막대 = 같은 분기 매출(DART). 잔고 ÷ 분기 매출 = 대략 몇 분기치 일감인지.';
+  if(blC) blC.destroy();
+  blC=new Chart(document.getElementById('blChart'),{type:'bar',data:{labels:bll,datasets:[
+    {label:'수주잔고(분기 말)',data:blrows.map(x=>x.eok),backgroundColor:'rgba(180,83,9,.7)',borderRadius:2,barPercentage:.6},
+    {label:'분기 매출',data:rv,backgroundColor:'rgba(47,109,246,.35)',borderRadius:2,barPercentage:.6}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{boxWidth:11,font:{size:11}}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.raw==null?'—':Number(ctx.raw).toLocaleString()+'억')+(ctx.datasetIndex===0&&rv[ctx.dataIndex]?' (매출의 '+(ctx.raw/rv[ctx.dataIndex]).toFixed(1)+'배)':'')}}},
+    scales:{x:{ticks:{font:{size:10}},grid:{display:false}},y:{grid:{color:'#f0f2f5'},ticks:{font:{size:10},callback:v=>Number(v).toLocaleString()}}}}});
 }
 let MODE='minmax', LASTCODE=null; // minmax(기본) | pct(5~95% 이상치 제거) | q(분위수 — 선 사이 관측 수가 같다)
 const QC=['#c9ced7','#98a1b0','#626c7c','#3d4552','#98a1b0','#c9ced7']; // 6밴드: 양끝 옅게·중앙 진하게 (NICE 스타일)
@@ -275,11 +341,13 @@ async function show(code){
   document.getElementById('result').style.display='';
   document.getElementById('empty').style.display='none';
   LASTCODE=code;
+  const nl=document.getElementById('newsLink'); if(nl) nl.href='/conews.html#c='+code;
   document.getElementById('perTitle').textContent=d.name+' — Trailing PER Band Chart (연결 우선, '+(d.px[0][0].slice(0,4))+'~)';
   document.getElementById('pbrTitle').textContent=d.name+' — Trailing PBR Band Chart (연결 우선)';
   const r1=mkBand(document.getElementById('perBand'), perC, d.px, d.per, 'PER'); perC=r1.c;
   const r2=mkBand(document.getElementById('pbrBand'), pbrC, d.px, d.pbr, 'PBR'); pbrC=r2.c;
   VDATA=d; drawV();
+  drawGrow(d, code);
   let r3={c:null};
   if(d.psr&&d.psr.length>=30){
     document.getElementById('psrPanel').style.display='';

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기업 소식지 — 종목별 사업 소식을 한눈에</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif; background:#f4f6fa; color:#1a1f2e; }
+.wrap { max-width:1280px; margin:0 auto; padding:18px 14px 60px; }
+h1 { font-size:22px; margin:10px 0 4px; }
+.sub { color:#667085; font-size:13px; margin-bottom:12px; line-height:1.6; }
+.easy { background:#eef4ff; border-left:4px solid #2563eb; padding:9px 12px; border-radius:0 10px 10px 0; font-size:12.5px; line-height:1.7; color:#1e3a8a; margin-bottom:12px; }
+.bar { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; align-items:center; }
+.bar .lab { font-size:12px; font-weight:800; color:#475467; }
+.bar button { border:1.5px solid #d7dce6; background:#fff; border-radius:20px; padding:6px 12px; font:inherit; font-size:12.5px; font-weight:700; color:#475467; cursor:pointer; }
+.bar button.on { background:#1a2a4a; border-color:#1a2a4a; color:#fff; }
+.bar input { border:1.5px solid #d7dce6; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; background:#fff; width:220px; }
+.cnt { font-size:12px; color:#667085; margin-left:auto; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px; }
+.co { background:#fff; border:1px solid #e4e7ec; border-radius:12px; padding:11px 13px; cursor:pointer; }
+.co:hover { border-color:#2563eb; }
+.co .nm { font-weight:800; font-size:14px; } .co .nm small { color:#98a2b3; font-weight:600; font-size:11px; margin-left:4px; }
+.co .ind { font-size:10.5px; color:#667085; margin-left:6px; }
+.co .ln { font-size:12px; color:#374151; margin-top:5px; line-height:1.5; display:flex; gap:6px; }
+.co .ln .d { color:#98a2b3; font-size:11px; white-space:nowrap; }
+.co .kc { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
+.tg { display:inline-block; font-size:10.5px; font-weight:800; border-radius:7px; padding:1px 7px; background:#eef2f8; color:#39485e; white-space:nowrap; }
+.tg.b0{background:#e8f8ef;color:#0e9f5a} .tg.b1{background:#fff3dc;color:#b7791f} .tg.b2{background:#f3e8ff;color:#7e22ce} .tg.b3{background:#e8f0fe;color:#1d4ed8}
+.tg.b4{background:#fdecec;color:#b42318} .tg.b5{background:#f1f3f7;color:#475467} .tg.b6{background:#fef6e7;color:#8a6414}
+.paper { background:#fff; border:1px solid #e4e7ec; border-radius:14px; padding:16px 18px; margin:12px 0; }
+.paper h2 { font-size:18px; margin-bottom:2px; } .paper .meta { font-size:12px; color:#667085; margin-bottom:10px; }
+.sec { margin-top:12px; } .sec h3 { font-size:13.5px; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.it { display:grid; grid-template-columns:78px 1fr; gap:8px; padding:6px 0; border-bottom:1px solid #f0f2f6; font-size:13px; line-height:1.55; }
+.it .d { color:#98a2b3; font-size:11.5px; padding-top:2px; } .it a { color:#1a1f2e; text-decoration:none; font-weight:600; } .it a:hover { color:#2563eb; }
+.it .s { color:#98a2b3; font-size:11px; margin-left:6px; font-weight:500; }
+.it.old a { font-weight:500; color:#475467; }
+.lk { color:#2563eb; font-size:12px; text-decoration:none; font-weight:700; margin-right:8px; }
+.note { font-size:11.5px; color:#98a2b3; margin-top:14px; line-height:1.6; }
+.empty { color:#98a2b3; font-size:13px; padding:20px; text-align:center; }
+</style>
+</head>
+<body>
+<script src="/nav.js" defer></script>
+<div class="wrap">
+<h1>📰 기업 소식지 — 종목별 사업 소식을 한눈에</h1>
+<div class="sub" id="upd">불러오는 중…</div>
+<div class="easy">쉬운 말: 주가가 올랐다·내렸다가 아니라 <b>회사에 무슨 일이 있었는지</b>만 모았습니다 — 수주·증설·신제품·고객·실적·정책. 반도체·화장품·로봇·통신 peer 종목 전체를 매일 긁고, 같은 소식의 매체별 중복은 하나로 줄였습니다. 카드를 누르면 그 회사의 소식지가 아래에 펼쳐집니다. 제목만 모은 것이라 사실 확인은 링크 원문으로.</div>
+<div class="bar" id="bar"></div>
+<div class="grid" id="grid"></div>
+<div id="paper"></div>
+<div class="note" id="note"></div>
+</div>
+<script>
+let IDX=null, F={ind:'all', days:14, q:'', b:'all'}, CUR=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const INDN={semi:'반도체',cos:'화장품',robo:'로봇',tel:'통신'};
+const BI=b=>Math.max(0,(IDX.buckets||[]).indexOf(b));
+const tg=b=>`<span class="tg b${BI(b)}">${esc(b)}</span>`;
+const dago=d=>{ const t=(Date.now()-new Date(d+'T00:00:00+09:00'))/864e5; return t<1?'오늘':t<2?'어제':Math.floor(t)+'일 전'; };
+function cut(days){ const d=new Date(Date.now()-days*864e5+9*36e5); return d.toISOString().slice(0,10); }
+function renderBar(){
+  const bar=document.getElementById('bar');
+  bar.innerHTML=`<span class="lab">산업</span>`+[['all','전체'],['semi','반도체'],['cos','화장품'],['robo','로봇'],['tel','통신']].map(([k,l])=>`<button class="${F.ind===k?'on':''}" onclick="F.ind='${k}';render()">${l}</button>`).join('')
+   +`<span class="lab" style="margin-left:8px">기간</span>`+[[7,'7일'],[14,'2주'],[30,'한 달'],[120,'전체']].map(([k,l])=>`<button class="${F.days===k?'on':''}" onclick="F.days=${k};render()">${l}</button>`).join('')
+   +`<span class="lab" style="margin-left:8px">소식 종류</span><button class="${F.b==='all'?'on':''}" onclick="F.b='all';render()">전체</button>`+(IDX.buckets||[]).map(b=>`<button class="${F.b===b?'on':''}" onclick="F.b='${b}';render()">${b}</button>`).join('')
+   +`<input placeholder="종목명·코드" value="${esc(F.q)}" oninput="F.q=this.value;render()"><span class="cnt" id="cnt"></span>`;
+}
+function render(){
+  renderBar();
+  const c0=cut(F.days);
+  let rows=Object.entries(IDX.co).map(([code,v])=>({code,...v}));
+  rows=rows.filter(r=>(F.ind==='all'||r.ind===F.ind)&&(!F.q||r.n.includes(F.q)||code_(r).includes(F.q)));
+  rows=rows.map(r=>({...r, top:(r.top||[]).filter(t=>t[0]>=c0&&(F.b==='all'||t[2]===F.b))})).filter(r=>r.top.length||(F.b==='all'&&F.days>=120));
+  rows.sort((a,b)=>((b.top[0]||[''])[0]).localeCompare((a.top[0]||[''])[0])||(b.n_||0)-(a.n_||0));
+  document.getElementById('cnt').textContent=rows.length+'곳에 소식';
+  document.getElementById('grid').innerHTML=rows.length?rows.map(r=>`<div class="co${CUR===r.code?' on':''}" onclick="open_('${r.code}')"><div class="nm">${esc(r.n)}<small>${r.code}</small><span class="ind">${INDN[r.ind]||''}</span></div>
+    ${r.top.map(t=>`<div class="ln"><span class="d">${t[0].slice(5)}</span><span>${tg(t[2])} ${esc(t[1])}</span></div>`).join('')}
+    <div class="kc">${Object.entries(r.kc||{}).sort((a,b)=>b[1]-a[1]).map(([b,n])=>`<span class="tg b${BI(b)}">${b} ${n}</span>`).join('')}</div></div>`).join('')
+    :'<div class="empty">이 조건에 맞는 소식이 없습니다. 기간을 넓혀 보세요.</div>';
+}
+const code_=r=>r.code||'';
+async function open_(code){
+  CUR=code; const v=IDX.co[code]; const el=document.getElementById('paper'); el.innerHTML='<div class="paper">불러오는 중…</div>';
+  let d; try{ d=await (await fetch('/data/conews/'+code+'.json?t='+Date.now())).json(); }catch(e){ el.innerHTML='<div class="paper">이 종목의 소식 파일이 아직 없습니다.</div>'; return; }
+  location.hash='c='+code;
+  const c0=cut(F.days), c14=cut(14);
+  const items=(d.items||[]).filter(x=>F.b==='all'||(x.b||[]).includes(F.b));
+  const groups={}; (IDX.buckets||[]).forEach(b=>groups[b]=[]);
+  items.forEach(x=>{ const b=(x.b||[])[0]||'기타'; (groups[b]=groups[b]||[]).push(x); });
+  const recent=items.filter(x=>x.d>=c14);
+  let h=`<div class="paper"><h2>📰 ${esc(d.name)} <small style="font-size:12px;color:#98a2b3;font-weight:600">${code} · ${INDN[d.ind]||''}</small></h2>
+    <div class="meta">수집 ${esc(d.at)} · 최근 2주 ${recent.length}건 · 보관 ${items.length}건(120일) ·
+      <a class="lk" href="/bands.html#${code}">📉 밴드·V차트</a><a class="lk" href="/semipeer.html#c=${code}">⚖️ peer</a><a class="lk" href="/deep.html#${code}">🔬 딥다이브</a><a class="lk" href="https://finance.naver.com/item/news.naver?code=${code}" target="_blank" rel="noopener">네이버 뉴스 ↗</a></div>`;
+  if(recent.length){ h+=`<div class="sec"><h3>🗞 이번 소식 <span class="tg">최근 2주</span></h3>${recent.slice(0,12).map(x=>`<div class="it"><span class="d">${x.d.slice(5)} · ${dago(x.d)}</span><span>${(x.b||[]).map(tg).join(' ')} <a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a><span class="s">${esc(x.s)}${x.m>1?' 외 '+(x.m-1)+'곳':''}</span></span></div>`).join('')}</div>`; }
+  for(const [b,arr] of Object.entries(groups)){ if(!arr.length) continue;
+    h+=`<div class="sec"><h3>${tg(b)} <span style="font-weight:600;color:#667085;font-size:12px">${arr.length}건</span></h3>${arr.slice(0,10).map(x=>`<div class="it${x.d<c14?' old':''}"><span class="d">${x.d}</span><span><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a><span class="s">${esc(x.s)}${x.m>1?' 외 '+(x.m-1)+'곳':''}</span></span></div>`).join('')}</div>`; }
+  if(!items.length) h+='<div class="empty">보관된 사업 소식이 없습니다 — 시세 기사만 있는 종목이거나 보도가 적은 종목입니다.</div>';
+  h+='</div>'; el.innerHTML=h; el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+(async function(){
+  try{ IDX=await (await fetch('/data/conews_idx.json?t='+Date.now())).json(); }catch(e){ document.getElementById('upd').textContent='conews_idx.json을 불러오지 못했습니다.'; return; }
+  document.getElementById('upd').textContent=`유니버스 ${IDX.n_uni}종목 · 수집된 종목 ${IDX.n} · 갱신 ${IDX.updated}`;
+  document.getElementById('note').textContent='출처 Google News RSS. 제외 규칙: 주가·급등락·특징주·목표주가·순매수 등 시세 기사. 분류는 제목 키워드 기준이라 틀릴 수 있고, 한 기사가 두 종류에 걸치면 앞의 것으로 묶었습니다. '+(IDX.note||'');
+  render();
+  const m=(location.hash||'').match(/c=([0-9A-Z]{6})/); if(m) open_(m[1]);
+})();
+</script>
+</body>
+</html>

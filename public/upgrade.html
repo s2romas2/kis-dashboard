@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>체급개선 — 기존 기술로 새 사업에 들어간 기업</title>
+<title>체급개선 — 기존 기술로 더 좋은 기술을 만드는 기업 (1국면→2국면)</title>
 <style>
 * { box-sizing:border-box; margin:0; padding:0; }
 body { font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif; background:#f4f6fa; color:#1a1f2e; }
@@ -41,10 +41,16 @@ ul.pl { margin:2px 0 2px 18px; } ul.pl li { margin-bottom:3px; }
 </head>
 <body>
 <div class="wrap">
-<h1>🚀 체급개선 — 기존 기술로 새 사업에 들어간 기업</h1>
+<h1>🚀 체급개선 — 기존 기술로 더 좋은 기술을 만드는 기업 (1국면 → 2국면)</h1>
 <div class="sub" id="upd">불러오는 중…</div>
 <div class="easy">쉬운 말: "원래 하던 일의 기술로 더 큰 시장의 일을 새로 따낸 회사"를 모아 둔 곳입니다. <span class="cls a">a</span> 는 새 사업에 들어갔지만 아직 실적에는 안 보이는 단계, <span class="cls b">b</span> 는 주문과 매출로 찍히기 시작한 단계입니다. 실적 화면만 봐서는 안 잡히기 때문에(새 사업이 전체 숫자에 묻힘) 하나씩 조사해서 채우고, 모든 줄에 근거 수준과 출처를 붙입니다.</div>
 <div class="card" id="rule"></div>
+<h2>🧱 체급개선의 조건 <small>정의 · 전제(기초체력) · 판별 순서</small></h2>
+<div class="card" id="defbox">불러오는 중…</div>
+<h2>🏋️ 기초체력 관문 — 자동 스크린 <small id="fitsub"></small></h2>
+<div class="easy">쉬운 말: 체급개선은 "돈 잘 버는 회사가 번 돈으로 더 좋은 기술을 만드는 것"입니다. 그래서 먼저 <b>지금 돈을 벌고 있는지(현금창출)</b>와 <b>쌓아둔 돈이 있는지(현금보유)</b>를 숫자로 거릅니다. 이 표를 통과했다고 체급개선이 아니라, <b>통과 못 하면 체급개선 후보가 아니다</b>로 읽어야 합니다. 기술 계보(기존 기술 → 상위 기술)는 숫자로 못 가리므로 위 목록처럼 조사해서 채웁니다.</div>
+<div class="bar" id="fitbar"></div>
+<div class="tw"><table id="fit"></table></div>
 <h2>📋 목록 <small>행을 누르면 아래에 조사 내용이 열립니다</small></h2>
 <div class="tw"><table id="list"></table></div>
 <div id="detail"></div>
@@ -65,6 +71,37 @@ function sigOf(code){ if(!LS) return ''; const x=(LS.list||[]).find(v=>v.code===
   const st=x?({new:'🟢 신규 진입',hold:'🔵 주도 유지',warn:'🟡 경고',dead:'🔴 이탈'})[x.state]:'신호 없음(정배열 아님)';
   return `주도주 신호: <b>${st}</b>${hg&&hg.ph!=null?` · 헤게모니 <b>${hg.new1?'1국면 신규':hg.entry2?'2국면 초입':hg.ph+'국면'}</b>(${esc(hg.q||'')})`:''}`; }
 
+
+// ── 체급개선 조건 + 기초체력 관문 (upgrade_fit.json)
+let FIT=null, FITF={only12:true, onlyfit:true, q:''};
+const PHN={0:'0 비용절감형',1:'1국면 수요회복',2:'2국면 영업레버리지',3:'3국면 헤게모니 상실',4:'4국면 매출·이익 감소'};
+async function loadFit(){
+  try{ FIT=await (await fetch('/data/upgrade_fit.json?r='+Date.now())).json(); }catch(e){ document.getElementById('defbox').textContent='upgrade_fit.json 없음'; return; }
+  const d=FIT.def, th=FIT.th;
+  document.getElementById('defbox').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px">
+      <div><h3>무엇인가</h3><div>${esc(d.what)}</div></div>
+      <div><h3>무엇이 아닌가</h3><div>${esc(d.not)}</div></div>
+      <div><h3>전제 — 기초체력</h3><div>${esc(d.pre)}</div></div>
+    </div>
+    <h3 style="margin-top:12px">판별 순서</h3><div>${esc(d.how)}</div>
+    <div class="grid" style="margin-top:10px"><div><h3>진짜 체급개선 신호</h3><ul style="margin-left:18px;line-height:1.8">${d.signals.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div><h3>가짜(사업 수만 늘어난 것) 신호</h3><ul style="margin-left:18px;line-height:1.8">${d.traps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="mini" style="margin-top:8px">관문 통과선: 영업현금흐름 &gt; 0 · TTM 영업이익률 ≥ ${th.opm}% · 현금성÷자기자본 ≥ ${th.cash_eq}% · 순부채÷자기자본 ≤ ${th.nd_eq}% · 영업현금흐름÷설비투자 ≥ ${th.cov} · 순이익 2년 연속 흑자. ${esc(FIT.note)}</div>`;
+  document.getElementById('fitsub').textContent=`반도체 peer ${FIT.n}곳 중 전부 통과 ${FIT.n_fit}곳 · 그중 1→2국면 경로 ${FIT.n_fit12}곳 · 갱신 ${FIT.updated}`;
+  renderFit();
+}
+function renderFit(){
+  const bar=document.getElementById('fitbar');
+  bar.innerHTML=`<span class="lab">보기</span><button class="${FITF.onlyfit?'on':''}" onclick="FITF.onlyfit=!FITF.onlyfit;renderFit()">관문 전부 통과만</button><button class="${FITF.only12?'on hot':''}" onclick="FITF.only12=!FITF.only12;renderFit()">🔁 1→2국면 경로만</button><input placeholder="종목 검색" value="${esc(FITF.q)}" oninput="FITF.q=this.value;renderFit()"><span class="cnt" id="fitcnt"></span>`;
+  const rows=FIT.rows.filter(r=>(!FITF.onlyfit||r.fit)&&(!FITF.only12||r.path12)&&(!FITF.q||r.name.includes(FITF.q)||r.code.includes(FITF.q)));
+  document.getElementById('fitcnt').textContent=rows.length+'곳';
+  const C=r=>r.chk, ok=b=>b?'<span class="ok">✓</span>':'<span class="no">✗</span>';
+  document.getElementById('fit').innerHTML=`<tr><th class="l">종목</th><th class="l">공정</th><th>시총(억)</th><th>국면</th><th class="l">최근 8분기</th><th>영업CF</th><th>영업이익률</th><th>현금성÷자본</th><th>순부채÷자본</th><th>CF÷설비투자</th><th>2년 흑자</th><th>통과</th><th class="l">기술 계보</th></tr>`+
+    rows.map(r=>{const c=C(r); const st=r.studied?`<span class="cls ${r.studied}">${r.studied} 조사됨</span>`:'<span class="mini">미조사</span>';
+      return `<tr class="row" onclick="location.href='/semipeer.html#c=${r.code}'"><td class="l n"><b>${esc(r.name)}</b> <span class="mini">${r.code}</span></td><td class="l mini">${esc(r.top||'')} · ${esc(r.seg||'')}</td><td class="n">${f0(r.cap)}</td><td class="n" title="${PHN[r.ph]||''}">${r.ph==null?'—':r.ph+'국면'}${r.entry2?' <b>초입</b>':''}${r.new1?' <b>신규</b>':''}</td><td class="l mini">${(r.hist||[]).map(p=>p==null?'·':p).join(' ')}${r.path12?' 🔁':''}</td>
+      <td class="n">${ok(c.cfo.ok)} ${f0(c.cfo.v)}</td><td class="n">${ok(c.opm.ok)} ${c.opm.v==null?'—':c.opm.v+'%'}</td><td class="n" title="현금성 ${f0(c.cash.abs)}억">${ok(c.cash.ok)} ${c.cash.v==null?'—':c.cash.v+'%'}</td><td class="n" title="순현금 ${f0(c.nd.abs)}억">${ok(c.nd.ok)} ${c.nd.v==null?'—':c.nd.v+'%'}</td><td class="n" title="${esc(c.cov.t)}">${ok(c.cov.ok)} ${c.cov.v>=9.9?'설비투자 없음':c.cov.v}</td><td class="n" title="${esc(c.two.t)}">${ok(c.two.ok)} ${f0(c.two.v[0])}→${f0(c.two.v[1])}</td><td class="n"><b>${r.npass}/6</b></td><td class="l n">${st}</td></tr>`;}).join('');
+}
 function renderList(){
   document.getElementById('list').innerHTML='<tr><th class="l">종목</th><th class="l">분류</th><th class="l" style="min-width:300px">무엇에서 무엇으로</th><th>신사업 수주 ÷ 연매출</th><th class="l">핵심 고객</th><th>현재가</th><th>SOTP(보수~낙관)</th><th>증권사 목표가(최근)</th><th>조사일</th></tr>'+
     D.items.map(it=>{ const v=it.val||{}, sc=(v.sotp||{}).scen||[], br=(v.brokers||[]).slice(-1)[0];
@@ -140,6 +177,8 @@ async function band(it){
 }
 (async function init(){
   try{ D=await (await fetch('/data/upgrade.json?r='+Date.now())).json(); }catch(e){ document.getElementById('upd').textContent='데이터를 불러오지 못했습니다.'; return; }
+  loadFit();
+
   document.getElementById('upd').innerHTML=`조사 갱신 ${esc(D.updated)} · ${D.items.length}종목 — 자동 수집이 아니라 조사해서 채우는 목록입니다(공시·리포트가 새로 나오면 요청 시 갱신)`;
   document.getElementById('rule').innerHTML=`<h3>분류 기준</h3><div><span class="cls a">a</span> ${esc(D.rule.a)}</div><div style="margin-top:4px"><span class="cls b">b</span> ${esc(D.rule.b)}</div><div class="mini" style="margin-top:4px">${esc(D.rule.note)}</div>`;
   renderList();

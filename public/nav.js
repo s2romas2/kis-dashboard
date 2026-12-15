@@ -1,7 +1,7 @@
 // 공통 상단 내비게이션 — 모든 페이지에서 카테고리 드롭다운으로 바로 이동
 (function () {
   const MENUS = [
-    { t: '시장', items: [
+    { t: '시장', w: 's', items: [
       ['/', '🏠 섹터 대시보드', '11개 GICS 섹터 실시간 시세'],
       ['/pbr.html', '📐 시장 PBR·PER', '코스피·코스닥·미국 밸류에이션'],
       ['/ratesoil.html', '🛢️ 금리 vs 유가', '유가로 설명되는 10년물 — 앞서감/정상/뒤처짐 판정'],
@@ -10,7 +10,7 @@
       ['/ranktable.html', '🗂️ 업종 랭크테이블', '월별 수익률 순위표 + 상승 화살표'],
       ['/ipo.html', '🎟️ 공모주 캘린더', '청약·상장 일정 + 청약매력도 별표(채점 근거 공개) + 상장일 성적 검증'],
     ]},
-    { t: '산업', items: [
+    { t: '산업', w: 's', items: [
       ['/defense.html', '🛡️ 방산 맵', '무기 밸류체인·방산 기업 지도'],
       ['/semi.html', '💠 반도체 소부장 맵', '8대공정별 기업·제품 사진 지도'],
       ['/pcycle.html', '🔄 반도체 P→Q 추적', '판가→물량 사이클 전환 지표'],
@@ -21,14 +21,14 @@
       ['/roboroadmap.html', '🤖 휴머노이드 2027 로드맵 팩트체크', '테슬라 이미 양산 돌입·현대차 2028년 3만대·LG 2027 1Q·삼성 CES 2027 — 인포그래픽과 어긋난 6건 교정과 공급망 종목코드 대조'],
       ['/robopolicy.html', '🧲 로봇 자석·중희토 정책', '27년 1월 美 국방 자석 규정 시행·中 희토류 유예 종료 추적 — 고감속 전환과 국내 감속기·센서'],
     ]},
-    { t: '교과서', items: [
+    { t: '교과서', w: 's', items: [
       ['/semibook.html', '💠 반도체', '대→중→세분류 · 분야별 제품 설명과 그림 · 기업별 5년 실적·이력·peer 강약점'],
       ['/battbook.html', '🔋 2차전지', '밸류체인 분류 · 쉬운 설명과 자세한 설명 · 기업별 특장점과 리스크 요인'],
       ['/fcbook.html', '⚡ 연료전지·수소', 'SOFC 중심 밸류체인 · 부품별 공급망 · 특장점과 리스크 · 증권사 리포트'],
       ['/telbook.html', '📡 통신', '유선·무선·위성 구조를 그림으로 · 5G→6G·스타링크·피지컬 AI 밸류체인 · 국내 상장사 199곳 산업 지형도'],
       ['/secbook.html', '🔐 보안', '건물 비유로 본 6개 층 · N²SF 2026.5.1 시행 · PQC 전환 · 물리보안까지 — 국내 상장사 65곳 24칸 지형도'],
     ]},
-    { t: '실적', items: [
+    { t: '실적', w: 's', items: [
       ['/screener.html', '📊 실적 스크리닝', '성장·연속증가·흑자전환 + 잠정 반영'],
       ['/hege.html', '🧭 헤게모니 4국면', '매출 vs 영업이익 YoY로 1~4국면 분류 · 1국면 신규·2국면 초입 필터'],
       ['/qoe.html', '💡 이익의 질', '매출·영익은 버티는데 순익만 급감한 분기 — 일회성 비용인지 DART 주석 원문에서 확인'],
@@ -36,7 +36,7 @@
       ['/flash.html', '⚡ 잠정실적 속보', '실적 공시 실시간 피드'],
       ['/insider.html', '💰 내부자 매수', '임원·대주주 1억↑ 장내매수'],
     ]},
-    { t: '종목분석', items: [
+    { t: '종목분석', w: 's', items: [
       ['/valuefilter.html', '🎯 밸류 필터', 'PBR·PER·배당 조건 검색 + 엑셀'],
       ['/peg.html', '📏 소부장 PEG 밸류', '선행 PER ÷ 순이익 성장률 (린치 기준 등급)'],
       ['/semipeer.html', '⚖️ 반도체 peer 상대밸류', 'peer보다 싼데 이익 체력은 같거나 좋은 기업 · peer 선정 근거 · 국면 필터'],
@@ -53,22 +53,25 @@
       ['/notes.html', '📝 종목 특장점', '산업별 강점·매출비중 노트'],
       ['/ir.html', '🎤 IR 노트', '탐방·컨콜·인터뷰 + 내 메모'],
     ]},
-    { t: '트렌드', items: [
+    { t: '트렌드', w: 's', items: [
       ['/trends.html', '📈 트렌드 · 뷰티', '검색·수출·브랜드 순위·레딧'],
       ['/trends.html#channels', '🛒 채널별 순위', '올리브영·아마존·화해·네이버'],
       ['/amazon.html', '🛒 아마존 베스트셀러', 'K뷰티 브랜드 순위 일일 추적'],
     ]},
-    { t: '리서치', items: [
+    { t: '리서치', w: 's', items: [
       ['/reports.html', '📑 리포트', '산업·종목·해외(번역) 리서치'],
       ['/repsum.html', '🔍 리포트 정밀요약', '챕터별 핵심요약 + 쉬운설명/자세한설명 + 원문 숫자로 다시 그린 차트'],
       ['/blog.html', '📓 블로그', '구독 블로거 글 자동 수집'],
       ['/calls.html', '📞 콜 노트 🔒', '팀더윤쎈 콜 아카이브 (암호)'],
       ['/lectures.html', '🎓 강의 노트 🔒', '강의 녹음+핵심 요약 (암호)'],
     ]},
-    { t: '윤쎈X선진짱', items: [
+    { t: '윤쎈X선진짱', w: 's', items: [
       ['/talks.html', '🎙️ 대담 전체', '삼쩜삼캠퍼스 윤지호 × 선진짱 대담 핵심 기록 (게시 시점 = 영상 업로드 시각)'],
       ['/talks.html#ep2', '2️⃣ 뼈아픈 손실에도 기회를 준비해야 하는 이유', '2026-11-20 · 손실 구간 대응·중수의 조건·컨콜+AI 추정·전공정 vs 소재'],
       ['/talks.html#ep1', '1️⃣ 반도체 사이클은 끝났을까?', '2026-11-19 · 7월 사이클 종료 인정·탑2가 데려가는 회사·삼성전자 20만원 전제'],
+    ]},
+    { t: '민우', w: 'm', items: [
+      ['/', '🏠 섹터 대시보드', '11개 GICS 섹터 실시간 시세'],
     ]},
   ];
 
@@ -92,6 +95,11 @@
   #gnav .dd a.on .n { color:#2f6df6; }
   #gnav .dd .d { font-size:11px; color:#8a93a2; margin-top:1px; }
   #gnav .sp { flex:1; }
+  #gnav .who { display:flex; gap:2px; background:#eef1f6; border-radius:8px; padding:2px; margin-right:10px; flex:none; }
+  #gnav .who button { border:none; background:none; font:inherit; font-size:12.5px; font-weight:700; color:#6b7280;
+    padding:4px 11px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+  #gnav .who button:hover { color:#2f6df6; }
+  #gnav .who button.on { background:#fff; color:#1a2a4a; box-shadow:0 1px 2px rgba(20,30,60,.12); }
   @media (max-width:760px) {
     #gnav .in { overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
     #gnav .in::-webkit-scrollbar { display:none; }
@@ -103,22 +111,55 @@
   const path = location.pathname === '/index.html' ? '/' : location.pathname;
   const isCur = h => h.split('#')[0] === path;
 
+  // ── 사이트 분리 ─────────────────────────────────────────────
+  // 로그인이 아니라 화면 분리다. 누구나 전환할 수 있고, 접근을 막지는 않는다.
+  // 그룹의 w 가 기본 소유자('s' 세호 / 'm' 민우 / 'both' 공통), 항목 4번째 칸으로 개별 예외.
+  const SITES = [['s', '세호'], ['m', '민우']];
+  const owner = (g, it) => (it && it[3]) || g.w || 'both';
+  const visible = (g, it, site) => { const o = owner(g, it); return o === 'both' || o === site; };
+  function pick() {
+    let v = null;
+    try { v = localStorage.getItem('site'); } catch (e) {}
+    if (v !== 's' && v !== 'm') v = null;
+    // 지금 보고 있는 페이지가 한쪽 전용이면 그쪽으로 맞춘다
+    const owners = new Set();
+    MENUS.forEach(g => g.items.forEach(it => { if (isCur(it[0])) owners.add(owner(g, it)); }));
+    owners.delete('both');
+    if (owners.size === 1 && !owners.has(v)) return [...owners][0];
+    return v || 's';
+  }
+  let site = pick();
+  function setSite(v) { site = v; try { localStorage.setItem('site', v); } catch (e) {} render(); }
+
   const el = document.createElement('nav');
   el.id = 'gnav';
-  el.innerHTML = '<style>' + css + '</style><div class="in">' +
-    '<a class="brand" href="/">📊 대시보드</a>' +
-    MENUS.map((m, i) => {
-      const cur = m.items.some(it => isCur(it[0]));
-      return `<div class="cat ${cur ? 'cur' : ''}" data-i="${i}">
-        <button type="button">${m.t} ▾</button>
-        <div class="dd">${m.items.map(it =>
-          `<a href="${it[0]}" class="${isCur(it[0]) && (location.hash ? it[0].includes(location.hash) : !it[0].includes('#')) ? 'on' : ''}">
-             <div class="n">${it[1]}</div><div class="d">${it[2]}</div></a>`).join('')}</div>
-      </div>`;
-    }).join('') + '<span class="sp"></span></div>';
-
   document.body.prepend(el);
 
+  function render() {
+    const groups = MENUS
+      .map(g => ({ g: g, items: g.items.filter(it => visible(g, it, site)) }))
+      .filter(x => x.items.length);
+    el.innerHTML = '<style>' + css + '</style><div class="in">' +
+      '<a class="brand" href="/">📊 대시보드</a>' +
+      '<div class="who">' + SITES.map(([v, label]) =>
+        `<button type="button" class="${v === site ? 'on' : ''}" data-site="${v}">${label}</button>`).join('') +
+      '</div>' +
+      groups.map((x, i) => {
+        const cur = x.items.some(it => isCur(it[0]));
+        return `<div class="cat ${cur ? 'cur' : ''}" data-i="${i}">
+          <button type="button">${x.g.t} ▾</button>
+          <div class="dd">${x.items.map(it =>
+            `<a href="${it[0]}" class="${isCur(it[0]) && (location.hash ? it[0].includes(location.hash) : !it[0].includes('#')) ? 'on' : ''}">
+               <div class="n">${it[1]}</div><div class="d">${it[2]}</div></a>`).join('')}</div>
+        </div>`;
+      }).join('') + '<span class="sp"></span></div>';
+    wire();
+  }
+
+  function wire() {
+  el.querySelectorAll('.who button').forEach(b => {
+    b.addEventListener('click', e => { e.stopPropagation(); setSite(b.getAttribute('data-site')); });
+  });
   // 카테고리 클릭으로 열고 닫기 (모바일 대응), 바깥 클릭 시 닫기
   el.querySelectorAll('.cat > button').forEach(btn => {
     btn.addEventListener('click', e => {
@@ -139,7 +180,6 @@
       cat.addEventListener('mouseleave', () => cat.classList.remove('open'));
     });
   }
-  document.addEventListener('click', () => el.querySelectorAll('.cat.open').forEach(c => c.classList.remove('open')));
   // 같은 페이지 내 해시 링크(트렌드 → 채널별 순위) 이동 시 리로드
   el.querySelectorAll('.dd a').forEach(a => {
     a.addEventListener('click', e => {
@@ -147,6 +187,9 @@
       if (href.includes('#') && href.split('#')[0] === path) { e.preventDefault(); location.href = href; location.reload(); }
     });
   });
+  }
+  document.addEventListener('click', () => el.querySelectorAll('.cat.open').forEach(c => c.classList.remove('open')));
+  render();
 })();
 
 // ── 이익의 질 조회 헬퍼 ─────────────────────────────────────────

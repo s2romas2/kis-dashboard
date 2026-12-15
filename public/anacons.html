@@ -151,11 +151,14 @@ function boot(){
     '<b>누가 바꿨는지는 이 데이터로 특정할 수 없다.</b>';
 
   var cuts=D.cuts||[],hits=D.hits||[];
+  // 집계는 stat 에 의존하지 않고 cuts 에서 직접 센다 — 수집기 버전이 달라도 맞는다
+  var nTurn=cuts.filter(function(x){return x.turn}).length;
+  var nNeg =cuts.filter(function(x){return x.neg}).length;
   document.getElementById('kpi').innerHTML=
     kp('분기 컨센 적중률',(q.rate==null?'—':q.rate+'%'),'유효 '+(q.n||0)+'건 중 '+(q.ok||0)+'건 ±10% 안','dn')+
     kp('연간 컨센 적중률',(y.rate==null?'—':y.rate+'%'),'유효 '+(y.n||0)+'건 중 '+(y.ok||0)+'건. 발표직전엔 3개 분기가 이미 나와 있다','up')+
-    kp('하향 구간',(st.ncut||0)+'건','3개월전→발표직전 궤적이 내려간 구간','')+
-    kp('적자전환',(st.nturn||0)+'건','흑자 추정이 적자 추정으로 뒤집힌 구간. 퍼센트를 쓰지 않는다','ac');
+    kp('하향 구간',cuts.length+'건','3개월전→발표직전 궤적이 내려간 구간','')+
+    kp('퍼센트 불가',(nTurn+nNeg)+'건','적자전환 '+nTurn+'건 · 적자확대 '+nNeg+'건 — 금액으로만 읽는다','ac');
 
   var opts=Object.keys(D.co||{}).map(function(c){return{c:c,n:D.co[c].n}});
   document.getElementById('codes').innerHTML=opts.map(function(o){
@@ -183,7 +186,9 @@ function draw(code){
   var h='<h3>'+esc(o.n)+' <span class="cnt">'+code+'</span></h3>';
   h+='<div class="kpi">'+
      kp('이 종목 적중률',(vh.length?Math.round(okn/vh.length*100)+'%':'—'),'유효 '+vh.length+'건 중 '+okn+'건',vh.length&&okn/vh.length>=.5?'up':'dn')+
-     kp('하향 구간',mycuts.length+'건',mycuts.filter(function(x){return x.turn}).length+'건은 적자전환','')+
+     kp('하향 구간',mycuts.length+'건',
+        '적자전환 '+mycuts.filter(function(x){return x.turn}).length+
+        '건 · 적자확대 '+mycuts.filter(function(x){return x.neg}).length+'건','')+
      '</div>';
   h+='<div class="grid2">'+
      '<div class="cbox"><div class="ct">분기 — 영업이익 컨센서스 궤적</div>'+lgd()+'<div class="cwrap"><canvas id="cq"></canvas></div></div>'+

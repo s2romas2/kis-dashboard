@@ -80,6 +80,35 @@ def surprise(code, frq):
         if any(rec.get(k) is not None for k in ('m3','m2','m1','pre','act')): out.append(rec)
     return out
 
+def judge(c, name, recs, per, cuts, hits):
+    """한 종목의 한 주기(분기 Q / 연간 Y)를 훑어 ① 하향구간 ② 적중판정을 쌓는다.
+
+    적자전환 주의 — 흑자 추정이 적자 추정으로 바뀌면 퍼센트가 폭발한다(11억 → -546억 = -4971%).
+    그런 구간은 turn=True 로 따로 세우고 pct 를 비운다. 하향의 크기는 금액(amt)으로 본다.
+    """
+    for rec in (recs or []):
+        seq = [(k, rec.get(k)) for k in ('m3', 'm2', 'm1', 'pre') if rec.get(k) is not None]
+        for (ka, va), (kb, vb) in zip(seq, seq[1:]):
+            if va is None or vb is None or vb >= va:
+                continue
+            amt = round(vb - va, 1)                      # 내려간 금액(억원) — 음수
+            turn = (va > 0 and vb <= 0)                  # 흑자 추정 → 적자 추정
+            neg = (va <= 0)                              # 이미 적자인 추정이 더 깊어짐
+            pct = None if (turn or neg) else round((vb - va) / va * 100, 1)
+            if pct is not None and pct > -MINCH:
+                continue                                 # 퍼센트로 셀 수 있는데 낙폭이 기준 미만
+            cuts.append({'c': c, 'n': name, 'per': per, 'q': rec['q'],
+                         'leg': ka + '→' + kb, 'from': va, 'to': vb,
+                         'amt': amt, 'pct': pct, 'turn': turn, 'neg': neg})
+        e, a = rec.get('pre'), rec.get('act')
+        if e is None or a is None:
+            continue
+        gap = round((a - e) / abs(e) * 100, 1) if e else None
+        hits.append({'c': c, 'n': name, 'per': per, 'q': rec['q'],
+                     'est': e, 'act': a, 'gap': gap,
+                     'amt': round(a - e, 1), 'loss': (e <= 0 or a <= 0)})
+
+
 def main():
     codes = [os.path.basename(p)[:-5] for p in sorted(glob.glob(os.path.join(SRC, '*.json')))]
     codes = [c for c in codes if re.fullmatch(r'[0-9A-Z]{6}', c)]
@@ -98,21 +127,8 @@ def main():
         got += 1
         o = {'n': names.get(c, c), 'q': q, 'y': y}
         CO[c] = o
-        for rec in q:
-            # ① 하향 — 궤적이 내려간 구간
-            seq = [(k, rec.get(k)) for k in ('m3','m2','m1','pre') if rec.get(k) is not None]
-            for (ka, va), (kb, vb) in zip(seq, seq[1:]):
-                if va and vb and va > 0:
-                    d = (vb - va) / abs(va) * 100
-                    if d <= -MINCH:
-                        cuts.append({'c': c, 'n': o['n'], 'q': rec['q'], 'leg': ka + '→' + kb,
-                                     'from': va, 'to': vb, 'pct': round(d, 1)})
-            # ② 적중 — 발표직전 대비 실적
-            e, a = rec.get('pre'), rec.get('act')
-            if e is not None and a is not None:
-                gap = round((a - e) / abs(e) * 100, 1) if e else None
-                hits.append({'c': c, 'n': o['n'], 'q': rec['q'], 'est': e, 'act': a, 'gap': gap,
-                             'loss': (e <= 0 or a <= 0)})
+        judge(c, o['n'], q, 'Q', cuts, hits)
+        judge(c, o['n'], y, 'Y', cuts, hits)
         if i % 50 == 0: log('  %d/%d' % (i, len(codes)))
 
     # 하향 구간에 리포트 낸 증권사 붙이기 — 분기 끝 월을 기준으로 앞 3개월
@@ -121,7 +137,8 @@ def main():
     MON = {'m3': 3, 'm2': 2, 'm1': 1, 'pre': 0}
     for ch in cuts:
         try:
-            yy, mm = int(ch['q'][:4]), int(ch['q'][5:7])
+            yy = int(ch['q'][:4])
+            mm = int(ch['q'][5:7]) if len(ch['q']) >= 7 else 12   # 연간은 회계연도 말 기준
         except Exception:
             ch['why'] = []; continue
         a, b = MON[ch['leg'].split('→')[0]], MON[ch['leg'].split('→')[1]]
@@ -136,6 +153,18 @@ def main():
 
     valid = [h for h in hits if not h['loss'] and h['gap'] is not None]
     ok = [h for h in valid if abs(h['gap']) <= HITPC]
+    def cnt(per):
+        v = [h for h in valid if h['per'] == per]
+        o = [h for h in v if abs(h['gap']) <= HITPC]
+        return {'n': len(v), 'ok': len(o), 'rate': round(len(o) / len(v) * 100) if v else None}
+    # 종목별 적중률 — 분기·연간 합산, 판정 3건 이상만 순위에 올린다
+    byco = {}
+    for h in valid:
+        r = byco.setdefault(h['c'], {'c': h['c'], 'n': h['n'], 'n_all': 0, 'n_ok': 0})
+        r['n_all'] += 1
+        if abs(h['gap']) <= HITPC: r['n_ok'] += 1
+    rank = [dict(r, rate=round(r['n_ok'] / r['n_all'] * 100)) for r in byco.values() if r['n_all'] >= 3]
+    rank.sort(key=lambda r: (-r['rate'], -r['n_all']))
     D = {'updated': NOW.strftime('%Y-%m-%d %H:%M KST'),
          'src': 'FnGuide 어닝서프라이즈(navercomp.wisereport.co.kr) — 3개월전·2개월전·1개월전·발표직전 컨센서스와 실적',
          'note': ('증권사별 추정치는 공개 경로에 없다. 여기 숫자는 모두 **컨센서스 평균**이다. '
@@ -144,7 +173,10 @@ def main():
          'n': len(CO), 'got': got, 'co': CO, 'cuts': cuts, 'hits': hits,
          'stat': {'nhit': len(valid), 'ok': len(ok),
                   'rate': round(len(ok) / len(valid) * 100) if valid else None,
-                  'ncut': len(cuts), 'nloss': len([h for h in hits if h['loss']])},
+                  'ncut': len(cuts), 'nloss': len([h for h in hits if h['loss']]),
+                  'nturn': len([x for x in cuts if x.get('turn')]),
+                  'q': cnt('Q'), 'y': cnt('Y')},
+         'rank': rank,
          'debug': LOG[-40:]}
     os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
     json.dump(D, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

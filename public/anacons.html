@@ -1,0 +1,277 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>종목별 애널컨센</title>
+<meta name="description" content="종목 하나를 골라 영업이익 컨센서스가 발표 전까지 어떻게 움직였는지 숫자와 그래프로 본다">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+:root{--bg:#faf8f5;--surf:#fff;--surf2:#f3f0ea;--sunk:#efebe3;--ink:#1b1a17;--ink2:#4a473f;--ink3:#817c70;
+ --line:#ddd7cb;--line2:#c8c0af;--dn:#a1130f;--up:#0b6f67;--acc:#6429c4;--warn:#8a5a00;--on:#fff;
+ --v1:#cbd8ef;--v2:#8fa9d8;--v3:#5a7cbd;--v4:#2f4f91;--va:#0b6f67;
+ --f-d:'IBM Plex Sans KR',system-ui,sans-serif;--f-b:'Noto Sans KR',system-ui,sans-serif;--f-m:'IBM Plex Mono',ui-monospace,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14151a;--surf:#1c1e25;--surf2:#23262f;--sunk:#101116;
+ --ink:#eceaf2;--ink2:#b4b1bf;--ink3:#817e8d;--line:#30333d;--line2:#434753;--dn:#ff7b72;--up:#2fcfbf;--acc:#b196ff;--warn:#e3b24a;--on:#14151a;
+ --v1:#2b3550;--v2:#44608f;--v3:#6a8cc4;--v4:#a8c2ea;--va:#2fcfbf;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14151a;--surf:#1c1e25;--surf2:#23262f;--sunk:#101116;--ink:#eceaf2;--ink2:#b4b1bf;
+ --ink3:#817e8d;--line:#30333d;--line2:#434753;--dn:#ff7b72;--up:#2fcfbf;--acc:#b196ff;--warn:#e3b24a;--on:#14151a;
+ --v1:#2b3550;--v2:#44608f;--v3:#6a8cc4;--v4:#a8c2ea;--va:#2fcfbf;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-b);font-size:16px;line-height:1.75}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--f-d);font-weight:700;line-height:1.3;margin:0}
+.hero{background:var(--sunk);border-bottom:1px solid var(--line);padding:46px 0 30px}
+.eyebrow{font-family:var(--f-m);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.hero h1{font-size:clamp(28px,6vw,46px);letter-spacing:-.03em}
+.hero .sub{font-size:clamp(15px,2.2vw,18px);color:var(--ink2);max-width:42em;margin-top:14px;font-weight:300}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:var(--ink3);margin-top:18px}
+.meta b{color:var(--ink2);font-weight:500}
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(20px,3.6vw,27px);letter-spacing:-.02em;margin-bottom:6px}
+h3{font-size:16px;margin:22px 0 6px}
+.lede{font-size:16px;color:var(--ink2);max-width:46em;margin:4px 0 20px;font-weight:300}
+.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));margin:20px 0}
+.k{background:var(--surf);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.k .lb{font-size:12px;color:var(--ink3);font-family:var(--f-d);font-weight:600}
+.k .v{font-family:var(--f-m);font-size:26px;font-weight:600;display:block;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.k .d{font-size:12px;color:var(--ink3);line-height:1.5}
+.k.dn .v{color:var(--dn)} .k.up .v{color:var(--up)} .k.ac .v{color:var(--acc)}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:620px}
+th{text-align:left;font-family:var(--f-d);font-weight:600;font-size:12px;color:var(--ink3);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:middle;line-height:1.55}
+tr:last-child td{border-bottom:0}
+td.k2{color:var(--ink);font-weight:500;white-space:nowrap}
+td.n{font-family:var(--f-m);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;color:var(--ink)}
+td.dn,span.dn{color:var(--dn);font-weight:600} td.up,span.up{color:var(--up);font-weight:600}
+td.mut{color:var(--ink3)}
+.tag{font-family:var(--f-m);font-size:10.5px;padding:2px 7px;border-radius:4px;display:inline-block;margin:1px 2px 1px 0;border:1px solid var(--line2);color:var(--ink3)}
+.tag.dn{background:color-mix(in srgb,var(--dn) 14%,transparent);border-color:color-mix(in srgb,var(--dn) 40%,transparent);color:var(--dn)}
+.tag.up{background:color-mix(in srgb,var(--up) 14%,transparent);border-color:color-mix(in srgb,var(--up) 40%,transparent);color:var(--up)}
+.tag.tn{background:color-mix(in srgb,var(--warn) 16%,transparent);border-color:color-mix(in srgb,var(--warn) 42%,transparent);color:var(--warn)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 18px}
+.bar input,.bar select{font-family:var(--f-b);font-size:14px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surf);color:var(--ink);min-width:190px}
+.cnt{font-family:var(--f-m);font-size:11.5px;color:var(--ink3)}
+.ct{font-family:var(--f-d);font-weight:600;font-size:13.5px;color:var(--ink2);margin:0 4px 8px}
+.src{font-family:var(--f-m);font-size:11px;color:var(--ink3);line-height:1.6}
+.toggle{position:fixed;right:14px;top:14px;z-index:20;background:var(--surf);border:1px solid var(--line2);color:var(--ink2);border-radius:8px;padding:6px 11px;font-size:12px;font-family:var(--f-d);cursor:pointer}
+.cbox{background:var(--surf);border:1px solid var(--line);border-radius:11px;padding:16px;margin:14px 0}
+.cwrap{position:relative;height:300px}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.note{background:var(--surf2);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:13px 16px;margin:16px 0;font-size:14px;color:var(--ink2)}
+.note b{color:var(--ink)}
+.ph{color:var(--ink3);font-size:14px;padding:30px 0;text-align:center;font-family:var(--f-d)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--ink3);font-family:var(--f-m);margin:8px 0 2px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media(max-width:600px){.cwrap{height:250px}table{font-size:12.5px}}
+</style>
+<script src="/nav.js" defer></script>
+</head><body>
+<button class="toggle" id="tg">◐ 테마</button>
+<div class="hero"><div class="wrap">
+  <div class="eyebrow">Analyst Consensus · Per Issue</div>
+  <h1>종목별 애널컨센</h1>
+  <div class="sub">종목 하나를 골라, 실적이 나오기까지 <b>영업이익 컨센서스가 어떻게 움직였는지</b> 시점별로 본다.
+    내려간 구간은 붉게, 흑자에서 적자로 뒤집힌 구간은 따로 표시한다.</div>
+  <div class="meta" id="meta"></div>
+</div></div>
+
+<div class="wrap">
+
+<section>
+  <h2>먼저 알아야 할 것</h2>
+  <div class="note" id="caveat">불러오는 중…</div>
+  <div class="kpi" id="kpi"></div>
+</section>
+
+<section>
+  <h2>종목 고르기</h2>
+  <div class="lede">종목명이나 코드를 입력하면 그 종목의 컨센서스 궤적이 아래에 그려진다.</div>
+  <div class="bar">
+    <input id="q" list="codes" placeholder="예: 삼성전자 · 하나마이크론 · 067310" autocomplete="off">
+    <datalist id="codes"></datalist>
+    <span class="cnt" id="cnt"></span>
+  </div>
+  <div id="pick"></div>
+</section>
+
+<section>
+  <h2>컨센서스가 실제를 얼마나 맞혔나</h2>
+  <div class="lede">발표직전 컨센서스와 실제 영업이익의 괴리. ±10% 안이면 적중으로 센다.
+    판정 3건 이상인 종목만 순위에 올린다. 적자 구간은 퍼센트가 무의미해 집계에서 뺀다.</div>
+  <div class="tw"><table id="rank"><thead><tr>
+    <th>#</th><th>종목</th><th style="text-align:right">판정</th><th style="text-align:right">적중</th>
+    <th style="text-align:right">적중률</th><th>막대</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+  <h2>가장 크게 내려간 구간</h2>
+  <div class="lede">금액 기준이다. 퍼센트로 줄을 세우면 흑자에서 적자로 뒤집힌 구간이 −4,971% 같은 값으로 상위를 전부 차지해 읽을 수가 없다.</div>
+  <div class="tw"><table id="cuts"><thead><tr>
+    <th>종목</th><th>주기</th><th>구간</th><th style="text-align:right">전</th>
+    <th style="text-align:right">후</th><th style="text-align:right">변화</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+  <h2>출처와 한계</h2>
+  <div class="src" id="src"></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+var tg=document.getElementById('tg');
+tg.onclick=function(){var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';
+  r.setAttribute('data-theme',d?'light':'dark');try{localStorage.setItem('th',d?'light':'dark')}catch(e){}};
+try{var s=localStorage.getItem('th');if(s)document.documentElement.setAttribute('data-theme',s)}catch(e){}
+
+var CSS=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
+var VIN=[['m3','3개월전','--v1'],['m2','2개월전','--v2'],['m1','1개월전','--v3'],['pre','발표직전','--v4']];
+var D=null,CH=[];
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(v){if(v==null)return'—';var a=Math.abs(v);
+  if(a>=10000)return(v/10000).toFixed(a>=100000?0:1).replace(/\.0$/,'')+'조';
+  return v.toLocaleString('ko-KR',{maximumFractionDigits:0})+'억'}
+function pc(v){return v==null?'—':(v>0?'+':'')+v.toFixed(1)+'%'}
+// 퍼센트를 쓸 수 없는 두 경우 — 흑자가 적자로 뒤집혔거나, 이미 적자가 더 깊어졌거나
+function lab(x){return x.turn?'적자전환':(x.neg?'적자확대':pc(x.pct))}
+
+fetch('/data/consest.json').then(function(r){return r.json()}).then(function(j){D=j;boot()})
+  .catch(function(){document.getElementById('caveat').textContent='consest.json 을 불러오지 못했다.'});
+
+function boot(){
+  var st=D.stat||{},q=st.q||{},y=st.y||{};
+  document.getElementById('meta').innerHTML=
+    '<span>갱신 <b>'+esc(D.updated)+'</b></span>'+
+    '<span>종목 <b>'+(D.n||0)+'곳</b></span>'+
+    '<span>계정 <b>'+esc((D.basis||{}).acc||'영업이익')+'</b> · '+esc((D.basis||{}).fin||'')+'</span>';
+
+  document.getElementById('caveat').innerHTML=
+    '<b>이 숫자는 증권사 개별 추정치가 아니라 컨센서스 평균이다.</b> 증권사별 추정치는 리포트 PDF 본문에만 있고, '+
+    '공개 경로로는 평균만 받을 수 있다. 따라서 “ㄱ증권사가 얼마에서 얼마로 내렸다”가 아니라 '+
+    '“평균이 얼마에서 얼마로 내려갔다”로 읽어야 한다. 9곳 중 1곳만 바꿔도 평균이 움직이므로 변화 자체는 잡히지만, '+
+    '<b>누가 바꿨는지는 이 데이터로 특정할 수 없다.</b>';
+
+  var cuts=D.cuts||[],hits=D.hits||[];
+  document.getElementById('kpi').innerHTML=
+    kp('분기 컨센 적중률',(q.rate==null?'—':q.rate+'%'),'유효 '+(q.n||0)+'건 중 '+(q.ok||0)+'건 ±10% 안','dn')+
+    kp('연간 컨센 적중률',(y.rate==null?'—':y.rate+'%'),'유효 '+(y.n||0)+'건 중 '+(y.ok||0)+'건. 발표직전엔 3개 분기가 이미 나와 있다','up')+
+    kp('하향 구간',(st.ncut||0)+'건','3개월전→발표직전 궤적이 내려간 구간','')+
+    kp('적자전환',(st.nturn||0)+'건','흑자 추정이 적자 추정으로 뒤집힌 구간. 퍼센트를 쓰지 않는다','ac');
+
+  var opts=Object.keys(D.co||{}).map(function(c){return{c:c,n:D.co[c].n}});
+  document.getElementById('codes').innerHTML=opts.map(function(o){
+    return '<option value="'+esc(o.n)+' ('+o.c+')">'}).join('');
+  document.getElementById('cnt').textContent=opts.length+'종목';
+
+  rank(); cutTable();
+  var qi=document.getElementById('q');
+  qi.addEventListener('change',function(){var m=/\((\w{6})\)\s*$/.exec(qi.value);
+    var code=m?m[1]:(opts.filter(function(o){return o.n===qi.value.trim()})[0]||{}).c;
+    if(code)draw(code)});
+  var first=(D.rank&&D.rank[0]&&D.rank[0].c)||opts[0]&&opts[0].c;
+  if(first){qi.value=D.co[first].n+' ('+first+')';draw(first)}
+}
+function kp(l,v,d,cl){return '<div class="k '+cl+'"><span class="lb">'+l+'</span><span class="v">'+v+'</span><span class="d">'+d+'</span></div>'}
+
+function draw(code){
+  var o=(D.co||{})[code];if(!o)return;
+  CH.forEach(function(c){try{c.destroy()}catch(e){}});CH=[];
+  var mycuts=(D.cuts||[]).filter(function(x){return x.c===code});
+  var myhits=(D.hits||[]).filter(function(x){return x.c===code});
+  var vh=myhits.filter(function(h){return !h.loss&&h.gap!=null});
+  var okn=vh.filter(function(h){return Math.abs(h.gap)<=10}).length;
+
+  var h='<h3>'+esc(o.n)+' <span class="cnt">'+code+'</span></h3>';
+  h+='<div class="kpi">'+
+     kp('이 종목 적중률',(vh.length?Math.round(okn/vh.length*100)+'%':'—'),'유효 '+vh.length+'건 중 '+okn+'건',vh.length&&okn/vh.length>=.5?'up':'dn')+
+     kp('하향 구간',mycuts.length+'건',mycuts.filter(function(x){return x.turn}).length+'건은 적자전환','')+
+     '</div>';
+  h+='<div class="grid2">'+
+     '<div class="cbox"><div class="ct">분기 — 영업이익 컨센서스 궤적</div>'+lgd()+'<div class="cwrap"><canvas id="cq"></canvas></div></div>'+
+     '<div class="cbox"><div class="ct">연간 — 영업이익 컨센서스 궤적</div>'+lgd(1)+'<div class="cwrap"><canvas id="cy"></canvas></div></div>'+
+     '</div>';
+  h+=tbl('분기',o.q,mycuts,'Q')+tbl('연간',o.y,mycuts,'Y');
+  document.getElementById('pick').innerHTML=h;
+  bars('cq',o.q||[]);bars('cy',o.y||[]);
+}
+function lgd(isY){var s='<div class="lg">';
+  VIN.forEach(function(v){if(isY&&(v[0]==='m2'||v[0]==='m1'))return;
+    s+='<span><i style="background:'+CSS(v[2])+'"></i>'+v[1]+'</span>'});
+  return s+'<span><i style="background:'+CSS('--va')+'"></i>실적</span></div>'}
+
+function bars(id,recs){
+  var el=document.getElementById(id);if(!el)return;
+  if(!recs||!recs.length){el.parentElement.innerHTML='<div class="ph">데이터 없음</div>';return}
+  var labels=recs.map(function(r){return r.q});
+  var ds=VIN.filter(function(v){return recs.some(function(r){return r[v[0]]!=null})}).map(function(v){
+    return{label:v[1],data:recs.map(function(r){return r[v[0]]}),backgroundColor:CSS(v[2]),
+      borderRadius:4,borderSkipped:'bottom',categoryPercentage:.74,barPercentage:.92}});
+  ds.push({label:'실적',data:recs.map(function(r){return r.act}),backgroundColor:CSS('--va'),
+    borderRadius:4,borderSkipped:'bottom',categoryPercentage:.74,barPercentage:.92});
+  CH.push(new Chart(el,{type:'bar',data:{labels:labels,datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){
+      return c.dataset.label+'  '+fmt(c.parsed.y)}}}},
+    scales:{x:{grid:{display:false},border:{color:CSS('--line')},ticks:{color:CSS('--ink3'),font:{size:11}}},
+      y:{grid:{color:CSS('--line')},border:{display:false},
+        ticks:{color:CSS('--ink3'),font:{size:11},callback:function(v){return fmt(v)}}}}}}));
+}
+
+function tbl(ttl,recs,mycuts,per){
+  if(!recs||!recs.length)return'';
+  var cols=VIN.filter(function(v){return recs.some(function(r){return r[v[0]]!=null})});
+  var s='<h3>'+ttl+' 숫자</h3><div class="tw"><table><thead><tr><th>'+(per==='Q'?'분기':'연도')+'</th>';
+  cols.forEach(function(v){s+='<th style="text-align:right">'+v[1]+'</th>'});
+  s+='<th style="text-align:right">실적</th><th style="text-align:right">괴리</th><th>하향</th></tr></thead><tbody>';
+  recs.forEach(function(r){
+    s+='<tr><td class="k2">'+esc(r.q)+'</td>';
+    var prev=null;
+    cols.forEach(function(v){var val=r[v[0]];
+      var cl='n'+(prev!=null&&val!=null&&val<prev?' dn':'');
+      s+='<td class="'+cl+'">'+fmt(val)+'</td>';if(val!=null)prev=val});
+    var gap=(r.pre!=null&&r.act!=null&&r.pre)?(r.act-r.pre)/Math.abs(r.pre)*100:null;
+    // 적자 구간은 퍼센트가 무의미해 적중 집계에서 빠진다 — 표에서도 판정색을 입히지 않는다
+    var loss=(r.pre!=null&&r.act!=null&&(r.pre<=0||r.act<=0));
+    s+='<td class="n">'+fmt(r.act)+'</td>';
+    s+='<td class="n'+(gap==null||loss?' mut':(Math.abs(gap)<=10?' up':' dn'))+'">'+
+       (gap==null?'—':pc(gap)+(loss?' <span class="cnt">적자</span>':''))+'</td>';
+    var cs=mycuts.filter(function(x){return x.per===per&&x.q===r.q});
+    s+='<td>'+(cs.length?cs.map(function(x){
+      return '<span class="tag '+(x.turn||x.neg?'tn':'dn')+'">'+esc(x.leg)+' '+lab(x)+'</span>'}).join(''):'<span class="cnt">—</span>')+'</td></tr>';
+  });
+  return s+'</tbody></table></div>';
+}
+
+function rank(){
+  var rows=(D.rank||[]).slice(0,60),tb=document.querySelector('#rank tbody');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6" class="mut">순위 데이터 없음</td></tr>';return}
+  tb.innerHTML=rows.map(function(r,i){
+    var w=Math.max(2,r.rate);
+    return '<tr><td class="mut">'+(i+1)+'</td>'+
+      '<td class="k2"><a href="#" data-c="'+r.c+'" style="color:var(--acc);text-decoration:none">'+esc(r.n)+'</a> <span class="cnt">'+r.c+'</span></td>'+
+      '<td class="n">'+r.n_all+'</td><td class="n">'+r.n_ok+'</td>'+
+      '<td class="n '+(r.rate>=50?'up':'dn')+'">'+r.rate+'%</td>'+
+      '<td><span style="display:inline-block;height:8px;border-radius:4px;width:'+w+'%;min-width:3px;background:'+(r.rate>=50?CSS('--up'):CSS('--dn'))+'"></span></td></tr>'}).join('');
+  tb.addEventListener('click',function(e){var a=e.target.closest('a[data-c]');if(!a)return;
+    e.preventDefault();var c=a.getAttribute('data-c');
+    document.getElementById('q').value=D.co[c].n+' ('+c+')';draw(c);
+    document.getElementById('pick').scrollIntoView({behavior:'smooth',block:'start'})});
+}
+
+function cutTable(){
+  var rows=(D.cuts||[]).slice().sort(function(a,b){return (a.amt||0)-(b.amt||0)}).slice(0,40);
+  document.querySelector('#cuts tbody').innerHTML=rows.map(function(r){
+    return '<tr><td class="k2">'+esc(r.n)+' <span class="cnt">'+r.c+'</span></td>'+
+      '<td class="mut">'+esc(r.q)+'</td><td class="mut">'+esc(r.leg)+'</td>'+
+      '<td class="n">'+fmt(r['from'])+'</td><td class="n">'+fmt(r.to)+'</td>'+
+      '<td class="n dn">'+fmt(r.amt)+'</td>'+
+      '<td>'+(r.turn||r.neg?'<span class="tag tn">'+lab(r)+'</span>':'<span class="tag dn">'+pc(r.pct)+'</span>')+'</td></tr>'}).join('');
+}
+
+document.getElementById('src').innerHTML=''; 
+setTimeout(function(){if(D)document.getElementById('src').innerHTML=
+  esc(D.src||'')+'<br><br>'+esc(D.note||'')+
+  '<br><br>· 적중 기준 ±'+((D.basis||{}).hitpc||10)+'% · 하향으로 세는 최소 낙폭 '+((D.basis||{}).minchg||3)+'%'+
+  '<br>· 분기는 최근 4개, 연간은 2023년부터. 그 이상 소급은 이 소스가 주지 않는다.'
+  +'<br>· 증권사 실명 단위 추정치는 포함돼 있지 않다.';},600);
+</script>
+</body></html>

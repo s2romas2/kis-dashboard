@@ -146,16 +146,39 @@ function spark(r){
   s+=`<text x="${P}" y="11" font-size="10" fill="#475467">■ 매출(억)  ─ 영업이익(억)</text></svg>`;
   return s;
 }
+function fnum(v,d){return v==null?'—':v.toLocaleString('ko-KR',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+// 주가·PER·PBR·ROE·BPS — 전부 보고된 값에서 산출(시총·주가=네이버, 자본·순이익=DART).
+// 적자면 PER 을 쓰지 않는다. 자본은 연결 전체(비지배지분 포함)라 지배주주 기준 공표치와 다소 다르다.
+function valbar(r){
+  if(r.px==null&&r.per==null&&r.pbr==null&&r.roe==null&&r.bps==null) return '';
+  const cell=(lb,val,sub)=>`<div style="min-width:78px"><div style="font-size:10.5px;color:#667085">${lb}</div>`+
+    `<div style="font-size:14px;font-weight:700;color:${sub||'#1a2a4a'};font-variant-numeric:tabular-nums">${val}</div></div>`;
+  const neg=v=>v!=null&&v<0?'#c0392b':null;
+  return '<div style="display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-start;margin-top:10px;'+
+    'padding:9px 12px;background:#f6f8fc;border:1px solid #e3e8f0;border-radius:8px">'+
+    cell('주가', r.px==null?'—':fnum(r.px)+'원')+
+    cell('PER', r.per==null?(r.ni_t!=null&&r.ni_t<=0?'적자':'—'):fnum(r.per,2)+'배', r.ni_t!=null&&r.ni_t<=0?'#c0392b':null)+
+    cell('PBR', r.pbr==null?'—':fnum(r.pbr,2)+'배')+
+    cell('ROE', r.roe==null?'—':fnum(r.roe,1)+'%', neg(r.roe))+
+    cell('BPS', r.bps==null?'—':fnum(r.bps)+'원')+
+    cell('TTM 순이익', r.ni_t==null?'—':fnum(r.ni_t,1)+'억', neg(r.ni_t))+
+    cell('자본', r.eq==null?'—':fnum(r.eq,1)+'억', neg(r.eq))+
+    '</div>';
+}
 function detail(r){
   const n=r.rev.length, off=n-r.rgs.length;
   let t='<table><tr><th>분기</th>'+r.rev.map((_,i)=>`<th>${esc(D.quarters[D.quarters.indexOf(r.ql[r.ql.length-1])-n+1+i]||'')}</th>`).join('')+'</tr>';
   t+='<tr><td>매출(억)</td>'+r.rev.map(v=>`<td>${feok(v)}</td>`).join('')+'</tr>';
   t+='<tr><td>영업이익(억)</td>'+r.op.map(v=>`<td class="${v!=null&&v<0?'neg':''}">${feok(v)}</td>`).join('')+'</tr>';
+  // 순이익 — 수집 전 데이터에는 ni 가 없으므로 있을 때만 그린다
+  if(r.ni&&r.ni.length)
+    t+='<tr><td>순이익(억)</td>'+r.rev.map((_,i)=>{const v=r.ni[i-(n-r.ni.length)];
+      return `<td class="${v!=null&&v<0?'neg':''}">${feok(v==null?null:v)}</td>`;}).join('')+'</tr>';
   t+='<tr><td>매출 YoY</td>'+r.rev.map((_,i)=>{const g=i>=off?r.rgs[i-off]:null;return `<td class="${cls(g)}">${fpct(g)}</td>`;}).join('')+'</tr>';
   t+='<tr><td>영익 YoY</td>'+r.rev.map((_,i)=>{const g=i>=off?r.ogs[i-off]:null;return `<td class="${cls(g)}">${fpct(g)}</td>`;}).join('')+'</tr>';
   const hoff=n-r.hist.length;
   t+='<tr><td>국면</td>'+r.rev.map((_,i)=>`<td>${i>=hoff?phb(r.hist[i-hoff]):''}</td>`).join('')+'</tr></table>';
-  return `<div class="dt">${spark(r)}<div>${t}<div style="font-size:11px;color:#667085;margin-top:6px">재무제표: ${r.fs==='CFS'?'연결':'별도'} · 업종 ${esc(r.sec)} · <a href="https://m.stock.naver.com/domestic/stock/${r.c}/total" target="_blank">네이버</a> · <a href="https://comp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A${r.c}" target="_blank">FnGuide</a></div></div></div>`;
+  return `<div class="dt">${spark(r)}<div>${t}${valbar(r)}<div style="font-size:11px;color:#667085;margin-top:6px">재무제표: ${r.fs==='CFS'?'연결':'별도'} · 업종 ${esc(r.sec)} · <a href="https://finance.naver.com/item/main.naver?code=${r.c}" target="_blank">네이버</a> · <a href="https://comp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A${r.c}" target="_blank">FnGuide</a></div></div></div>`;
 }
 function draw(){
   const r=rows(); const tb=document.getElementById('tb'); let h='';

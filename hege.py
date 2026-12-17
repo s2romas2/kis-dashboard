@@ -69,7 +69,7 @@ def naver_universe():
                 if code[-1] != '0': continue                      # 우선주 등 제외(보통주는 끝자리 0)
                 mv = tonum(s.get('marketValue'))                   # 억원
                 uni[code] = {'name': s.get('stockName'), 'mkt': 'KOSDAQ' if s.get('sosok') == '1' else 'KOSPI',
-                             'sec': name, 'cap': mv}
+                             'sec': name, 'cap': mv, 'px': tonum(s.get('closePrice'))}
             if len(st) < 100: break
             page += 1
             time.sleep(0.05)
@@ -229,6 +229,62 @@ def build_series(store_corp, qs):
         if fs == 'CFS': out = (ser, fs)
     return out if out else ({}, None)
 
+def valuation(corp, fs, qs, u, last):
+    """주가·PER·PBR·ROE·BPS. 전부 보고된 값에서만 만든다 — 공표된 배수를 역산해 쓰지 않는다.
+
+    TTM 순이익 = 올해 누적 + 전년 연간 − 전년 동기 누적 (4Q 기준분기면 연간 그대로)
+    주식수     = 시총 ÷ 주가        BPS = 자본 ÷ 주식수
+    PER        = 시총 ÷ TTM순이익    PBR = 시총 ÷ 자본        ROE = TTM순이익 ÷ 자본
+    자본은 DART 연결 자본총계(비지배지분 포함)이므로 지배주주 기준 공표치와는 다소 다르다.
+    """
+    E = 1e8
+    st = (FIN.get(corp) or {})
+    g = lambda yy, qq, k: (((st.get((yy, qq)) or {}).get(fs) or {}).get(k) or (None,))[0]
+    y, q = qs[last]
+    eq = g(y, q, 'eq')
+    if eq is None:                                  # 기준분기에 자본이 없으면 가장 최근 것으로
+        for (yy, qq) in reversed(qs[:last + 1]):
+            eq = g(yy, qq, 'eq')
+            if eq is not None: break
+    if q == 4:
+        ttm = g(y, 4, 'ni')
+    else:
+        a, b, c = g(y, q, 'ni'), g(y - 1, 4, 'ni'), g(y - 1, q, 'ni')
+        ttm = None if None in (a, b, c) else a + b - c
+    cap, px = u.get('cap'), u.get('px')             # 억원, 원
+    o = {}
+    if px: o['px'] = round(px)
+    if eq is not None:
+        eq_e = eq / E                               # 억원
+        o['eq'] = round(eq_e, 1)
+        if cap and eq_e > 0:
+            o['pbr'] = round(cap / eq_e, 2)
+            if px and px > 0:
+                shares = cap * E / px               # 주
+                if shares > 0: o['bps'] = round(eq / shares)
+        if ttm is not None and eq_e > 0: o['roe'] = round(ttm / E / eq_e * 100, 1)
+    if ttm is not None:
+        o['ni_t'] = round(ttm / E, 1)               # TTM 순이익(억)
+        if cap and ttm > 0: o['per'] = round(cap / (ttm / E), 2)
+    return o
+
+
+def ni_series(corp, fs, qs):
+    """분기 순이익 시계열(억). FIN 에는 누적으로 들어 있으므로 직전 분기 누적을 빼서 3개월치를 만든다.
+    1Q = 누적 그대로, 4Q = 연간 − 3Q누적. 손익은 적자도 유효값이므로 0 이하를 버리지 않는다."""
+    E = 1e8
+    st = (FIN.get(corp) or {})
+    g = lambda yy, qq: (((st.get((yy, qq)) or {}).get(fs) or {}).get('ni') or (None,))[0]
+    out = []
+    for (y, q) in qs:
+        cum = g(y, q)
+        if cum is None: out.append(None); continue
+        if q == 1: out.append(cum / E); continue
+        prev = g(y, q - 1)
+        out.append(None if prev is None else (cum - prev) / E)
+    return out
+
+
 # ───────── 4. 국면 분류
 def growth(cur, prev):
     if cur is None or prev is None: return None
@@ -317,6 +373,12 @@ def main():
                      'rgs': [None if v is None else round(v, 1) for v in rg[max(4, last - 7):last + 1]],
                      'ogs': [None if v is None else round(v, 1) for v in og[max(4, last - 7):last + 1]],
                      'hist': hist, 'ql': ['%dQ%02d' % (qq, yy % 100) for (yy, qq) in qs[max(0, last - 7):last + 1]]})
+        # 순이익 시계열 — 매출·영업이익과 같은 창(최근 9분기)에 맞춘다
+        nis = ni_series(corp, fs, qs)
+        rows[-1]['ni'] = [None if v is None else round(v, 1)
+                          for v in (nis[last - 8:last + 1] if last >= 8 else nis[:last + 1])]
+        # 밸류 — 시총·주가는 네이버, 자본·순이익은 DART. 추정치는 쓰지 않는다.
+        rows[-1].update(valuation(corp, fs, qs, u, last))
         cnt[cur] = cnt.get(cur, 0) + 1
     order = {1: 0, 2: 1, 3: 2, 0: 3, 4: 4}
     rows.sort(key=lambda r: (order.get(r['ph'], 9), -(r['cap'] or 0)))

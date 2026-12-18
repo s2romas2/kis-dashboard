@@ -295,40 +295,80 @@ def growth(cur, prev):
     return max(-200.0, min(500.0, (cur - prev) / abs(prev) * 100))
 
 def classify(rev, op, rg, og, ni=None):
-    """rev/op/ni: 시계열(억), rg/og: YoY 증가율 시계열(None 가능). 반환 (phases, demoted).
+    """4국면 재정립판. 매출·영업이익·순이익 셋을 모두 본다. 기준은 전부 작년 같은 분기 대비(YoY).
 
-    2국면은 영업레버리지가 실제로 주주 몫까지 도달한 구간이어야 한다. 영업이익이 흑자여도
-    영업외에서 다 깎여 순손실이면 '헤게모니'로 볼 수 없으므로 2국면에서 빼고 1국면으로 보낸다
-    (예: 서진시스템 3Q26 — 영업이익 +387억인데 순이익 −2,012억).
-    순이익을 못 구한 분기는 결측일 뿐 적자라는 뜻이 아니므로 2국면을 막지 않고 표시만 한다.
-    원문(동부 스몰캡 『투자의 定石』)의 2국면 정의에는 순이익 조건이 없다 — 이건 의도한 강화다.
+      2국면  외형·내형 모두 좋음 — 셋 다 늘고, 영업이익·순이익 둘 다 흑자
+             배지로 셋을 가른다: 흑자전환 / 가속(증가 속도가 빨라짐) / 꾸준
+      3국면  외형만 좋음 — 매출은 느는데 영업이익이나 순이익이 줄어든다 (겉은 성장, 속은 축소)
+      1국면  방향은 좋은데 아직 적자 — 매출·이익 다 느는데 영업이익이나 순이익이 아직 마이너스
+             적자폭이 연속으로 줄고 있으면 몇 분기째인지 센다
+      0국면  매출은 줄었는데 영업이익은 늘었다 (비용절감형 생존)
+      4국면  매출도 이익도 줄었다
+
+    가속 판정은 YoY 증가율이 직전 분기 YoY보다 높아진 경우를 기본으로 보고,
+    전분기 대비(QoQ)가 빨라진 경우도 함께 인정한다. QoQ만 쓰면 4Q에 매출이 몰리는 업종이
+    매년 4Q에 자동으로 가속으로 잡히고 1Q에 자동 탈락하므로, 계절성에 강한 YoY를 기본에 둔다.
+
+    반환: (phases, tags) — tags[t] 는 그 분기의 배지 dict
     """
-    n = len(rev); ph = [None] * n; ni = ni or [None] * n
-    demoted = [False] * n          # 순손실 때문에 2국면에서 밀려난 분기
-    for t in range(n):
-        g1, g2 = rg[t], og[t]
-        if g1 is None or g2 is None or rev[t] is None or op[t] is None: continue
-        prev = next((ph[k] for k in range(t - 1, -1, -1) if ph[k] is not None), None)
-        if g1 < 0 and g2 < 0: ph[t] = 4; continue
-        if g1 < 0 and g2 >= 0: ph[t] = 0; continue
-        # 여기부터 매출 증가(g1 >= 0)
-        if op[t] > 0 and g2 > 0 and g2 > g1:
-            if ni[t] is None or ni[t] > 0: ph[t] = 2; continue
-            # 2국면 조건을 다 채웠는데 순손실 → 1국면.
-            # 3국면이 아니다: 3국면은 '영업이익 증가율 < 매출 증가율 = 헤게모니 상실'인데
-            # 이 종목들은 영업이익 증가율이 매출 증가율을 넘었다. 최종 이익이 아직 안 나올 뿐이므로
-            # '매출은 느는데 이익이 못 따라오는' 1국면이 맞다.
-            ph[t] = 1; demoted[t] = True; continue
-        # 영업이익이 매출을 못 따라옴 → 1(턴어라운드 초기) vs 3(헤게모니 상실)
-        win = [v for v in rev[max(0, t - 7):t + 1] if v is not None]
-        rec_high = len(win) >= 4 and rev[t] >= max(win)
-        pr = [g for g in rg[max(0, t - 4):t] if g is not None]
-        weak_before = (len(pr) >= 2 and sum(pr) / len(pr) <= 0) or prev in (4, 0, 1, None)
-        if op[t] <= 0: ph[t] = 1 if (rec_high or weak_before) else 4
-        elif rec_high and weak_before: ph[t] = 1
-        elif prev == 1 and rec_high: ph[t] = 1
-        else: ph[t] = 3
-    return ph, demoted
+    n = len(rev); ph = [None] * n; tags = [None] * n
+    ni = ni or [None] * n
+
+    def grew(a, t):
+        if a[t] is None or a[t - 4] is None: return None
+        return a[t] > a[t - 4]
+
+    def yoy(a, t):
+        if t < 4 or a[t] is None or a[t - 4] is None or a[t - 4] == 0: return None
+        return (a[t] - a[t - 4]) / abs(a[t - 4]) * 100
+
+    def qoq(a, t):
+        if t < 1 or a[t] is None or a[t - 1] is None or a[t - 1] == 0: return None
+        return (a[t] - a[t - 1]) / abs(a[t - 1]) * 100
+
+    for t in range(4, n):
+        if rev[t] is None or op[t] is None: continue
+        r_up, o_up, n_up = grew(rev, t), grew(op, t), grew(ni, t)
+        if r_up is None or o_up is None: continue
+
+        if not r_up:                                   # 매출 감소
+            ph[t] = 0 if o_up else 4
+            continue
+
+        # ── 매출 증가 ──────────────────────────────────────────
+        if o_up is False or n_up is False:             # 영업이익이나 순이익이 줄었다 → 겉만 성장
+            ph[t] = 3
+            tags[t] = {'hollow': True}
+            continue
+
+        pos = op[t] > 0 and ni[t] is not None and ni[t] > 0
+        if not pos:                                    # 방향은 좋은데 아직 적자
+            ph[t] = 1
+            k = 0                                      # 적자폭이 연속 몇 분기 줄었나
+            for u in range(t, 0, -1):
+                a, b2 = (op[u], op[u - 1])
+                c, d2 = (ni[u], ni[u - 1])
+                shrink = ((a is not None and b2 is not None and a < 0 and b2 < 0 and a > b2) or
+                          (c is not None and d2 is not None and c < 0 and d2 < 0 and c > d2))
+                if shrink: k += 1
+                else: break
+            if k: tags[t] = {'narrow': k}
+            continue
+
+        # ── 셋 다 늘고 셋 다 흑자 → 2국면 ─────────────────────
+        ph[t] = 2
+        turn = ((op[t - 4] is not None and op[t - 4] <= 0) or
+                (ni[t - 4] is not None and ni[t - 4] <= 0))
+        ry, py = yoy(rev, t), yoy(rev, t - 1)
+        oy, opy = yoy(op, t), yoy(op, t - 1)
+        fast_y = ((ry is not None and py is not None and ry > py > 0) or
+                  (oy is not None and opy is not None and oy > opy > 0))
+        rq, pq = qoq(rev, t), qoq(rev, t - 1)
+        fast_q = rq is not None and pq is not None and rq > pq > 0
+        tags[t] = {'turn': True} if turn else ({'fast': True, 'fast_q': bool(fast_q and not fast_y)}
+                                               if (fast_y or fast_q) else {'steady': True})
+    return ph, tags
+
 
 def main():
     if not KEY: log('DART_API_KEY 필요'); sys.exit(1)
@@ -362,7 +402,7 @@ def main():
         for t in range(4, len(qs)):
             rg[t] = growth(rev[t], rev[t - 4]); og[t] = growth(op[t], op[t - 4])
         nis = ni_series(corp, fs, qs)
-        ph, demoted = classify(rev, op, rg, og, nis)
+        ph, tags = classify(rev, op, rg, og, nis)
         # 최신 유효 분기
         last = next((t for t in range(len(qs) - 1, -1, -1) if ph[t] is not None), None)
         if last is None: continue
@@ -391,7 +431,7 @@ def main():
         # 순이익 시계열 — 매출·영업이익과 같은 창(최근 9분기)에 맞춘다
         rows[-1]['ni'] = [None if v is None else round(v, 1)
                           for v in (nis[last - 8:last + 1] if last >= 8 else nis[:last + 1])]
-        rows[-1]['d2'] = bool(demoted[last])   # 순손실로 2국면에서 밀려남
+        rows[-1]['tg'] = tags[last] or {}      # 흑자전환/가속/꾸준/외형만성장/적자폭감소
         # 밸류 — 시총·주가는 네이버, 자본·순이익은 DART. 추정치는 쓰지 않는다.
         rows[-1].update(valuation(corp, fs, qs, u, last))
         cnt[cur] = cnt.get(cur, 0) + 1
@@ -400,9 +440,11 @@ def main():
     out = {'updated': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'asof_quarter': '%dQ%02d' % (qs[-1][1], qs[-1][0] % 100),
            'quarters': ['%dQ%02d' % (q, y % 100) for (y, q) in qs], 'n': len(rows), 'universe': len(codes), 'dart_calls': calls, 'quota_hit': quota,
            'count': cnt, 'source': 'OpenDART 다중회사 주요계정(연결 우선) + 네이버 업종/시총',
-           'rule_note': '2국면은 원문(동부 스몰캡) 기준에 순이익 흑자 조건을 추가해 강화함. 조건을 다 채웠으나 순손실인 분기는 1국면으로 보내고 d2=true 로 표시(3국면이 아니다 — 영업이익 증가율은 매출 증가율을 넘었으므로). 순이익 결측 분기는 2국면을 막지 않는다.',
-           'legend': {'1': '매출 증가·영업이익 미반영(턴어라운드 초기)', '2': '영업이익 증가율 > 매출 증가율 + 영업이익·순이익 모두 흑자(영업레버리지·헤게모니)',
-                      '3': '매출 증가하나 영업이익 증가율 < 매출 증가율(헤게모니 상실 신호)', '4': '매출·영업이익 모두 감소', '0': '매출 감소·영업이익 증가(비용절감형)'},
+           'rule_note': '4국면 기준 재정립(2026-12-18). 매출·영업이익·순이익 셋을 모두 YoY로 본다. 2국면 배지 — turn 흑자전환 / fast 증가 속도가 빨라짐 / steady 꾸준. 가속은 YoY 가속을 기본으로 하고 QoQ 가속도 인정(QoQ만으로 잡힌 건 fast_q=true — 계절성 주의). 1국면 배지 — narrow=n 적자폭이 n분기 연속 축소. 3국면 배지 — hollow 외형만 성장.',
+           'legend': {'1': '매출·영업이익·순이익 모두 증가하나 아직 적자 — 방향은 맞지만 이익이 안 났다',
+                      '2': '매출·영업이익·순이익 모두 증가 + 영업이익·순이익 모두 흑자 — 외형도 내형도 좋다',
+                      '3': '매출은 느는데 영업이익이나 순이익이 줄었다 — 겉은 성장, 속은 축소',
+                      '4': '매출도 이익도 감소', '0': '매출 감소·영업이익 증가(비용절감형)'},
            'rows': rows, 'debug': DEBUG[-40:]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

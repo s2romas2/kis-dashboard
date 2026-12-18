@@ -294,9 +294,17 @@ def growth(cur, prev):
     if prev < 0 and cur >= 0: return 500.0                      # 흑자전환
     return max(-200.0, min(500.0, (cur - prev) / abs(prev) * 100))
 
-def classify(rev, op, rg, og):
-    """rev/op: 시계열(억), rg/og: YoY 증가율 시계열(None 가능). 반환 phases 리스트(0~4 or None)."""
-    n = len(rev); ph = [None] * n
+def classify(rev, op, rg, og, ni=None):
+    """rev/op/ni: 시계열(억), rg/og: YoY 증가율 시계열(None 가능). 반환 (phases, demoted).
+
+    2국면은 영업레버리지가 실제로 주주 몫까지 도달한 구간이어야 한다. 영업이익이 흑자여도
+    영업외에서 다 깎여 순손실이면 '헤게모니'로 볼 수 없으므로 2국면에서 빼고 1국면으로 보낸다
+    (예: 서진시스템 3Q26 — 영업이익 +387억인데 순이익 −2,012억).
+    순이익을 못 구한 분기는 결측일 뿐 적자라는 뜻이 아니므로 2국면을 막지 않고 표시만 한다.
+    원문(동부 스몰캡 『투자의 定石』)의 2국면 정의에는 순이익 조건이 없다 — 이건 의도한 강화다.
+    """
+    n = len(rev); ph = [None] * n; ni = ni or [None] * n
+    demoted = [False] * n          # 순손실 때문에 2국면에서 밀려난 분기
     for t in range(n):
         g1, g2 = rg[t], og[t]
         if g1 is None or g2 is None or rev[t] is None or op[t] is None: continue
@@ -304,7 +312,13 @@ def classify(rev, op, rg, og):
         if g1 < 0 and g2 < 0: ph[t] = 4; continue
         if g1 < 0 and g2 >= 0: ph[t] = 0; continue
         # 여기부터 매출 증가(g1 >= 0)
-        if op[t] > 0 and g2 > 0 and g2 > g1: ph[t] = 2; continue
+        if op[t] > 0 and g2 > 0 and g2 > g1:
+            if ni[t] is None or ni[t] > 0: ph[t] = 2; continue
+            # 2국면 조건을 다 채웠는데 순손실 → 1국면.
+            # 3국면이 아니다: 3국면은 '영업이익 증가율 < 매출 증가율 = 헤게모니 상실'인데
+            # 이 종목들은 영업이익 증가율이 매출 증가율을 넘었다. 최종 이익이 아직 안 나올 뿐이므로
+            # '매출은 느는데 이익이 못 따라오는' 1국면이 맞다.
+            ph[t] = 1; demoted[t] = True; continue
         # 영업이익이 매출을 못 따라옴 → 1(턴어라운드 초기) vs 3(헤게모니 상실)
         win = [v for v in rev[max(0, t - 7):t + 1] if v is not None]
         rec_high = len(win) >= 4 and rev[t] >= max(win)
@@ -314,7 +328,7 @@ def classify(rev, op, rg, og):
         elif rec_high and weak_before: ph[t] = 1
         elif prev == 1 and rec_high: ph[t] = 1
         else: ph[t] = 3
-    return ph
+    return ph, demoted
 
 def main():
     if not KEY: log('DART_API_KEY 필요'); sys.exit(1)
@@ -347,7 +361,8 @@ def main():
         rg = [None] * len(qs); og = [None] * len(qs)
         for t in range(4, len(qs)):
             rg[t] = growth(rev[t], rev[t - 4]); og[t] = growth(op[t], op[t - 4])
-        ph = classify(rev, op, rg, og)
+        nis = ni_series(corp, fs, qs)
+        ph, demoted = classify(rev, op, rg, og, nis)
         # 최신 유효 분기
         last = next((t for t in range(len(qs) - 1, -1, -1) if ph[t] is not None), None)
         if last is None: continue
@@ -374,9 +389,9 @@ def main():
                      'ogs': [None if v is None else round(v, 1) for v in og[max(4, last - 7):last + 1]],
                      'hist': hist, 'ql': ['%dQ%02d' % (qq, yy % 100) for (yy, qq) in qs[max(0, last - 7):last + 1]]})
         # 순이익 시계열 — 매출·영업이익과 같은 창(최근 9분기)에 맞춘다
-        nis = ni_series(corp, fs, qs)
         rows[-1]['ni'] = [None if v is None else round(v, 1)
                           for v in (nis[last - 8:last + 1] if last >= 8 else nis[:last + 1])]
+        rows[-1]['d2'] = bool(demoted[last])   # 순손실로 2국면에서 밀려남
         # 밸류 — 시총·주가는 네이버, 자본·순이익은 DART. 추정치는 쓰지 않는다.
         rows[-1].update(valuation(corp, fs, qs, u, last))
         cnt[cur] = cnt.get(cur, 0) + 1
@@ -385,7 +400,8 @@ def main():
     out = {'updated': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), 'asof_quarter': '%dQ%02d' % (qs[-1][1], qs[-1][0] % 100),
            'quarters': ['%dQ%02d' % (q, y % 100) for (y, q) in qs], 'n': len(rows), 'universe': len(codes), 'dart_calls': calls, 'quota_hit': quota,
            'count': cnt, 'source': 'OpenDART 다중회사 주요계정(연결 우선) + 네이버 업종/시총',
-           'legend': {'1': '매출 증가·영업이익 미반영(턴어라운드 초기)', '2': '영업이익 증가율 > 매출 증가율(영업레버리지·헤게모니)',
+           'rule_note': '2국면은 원문(동부 스몰캡) 기준에 순이익 흑자 조건을 추가해 강화함. 조건을 다 채웠으나 순손실인 분기는 1국면으로 보내고 d2=true 로 표시(3국면이 아니다 — 영업이익 증가율은 매출 증가율을 넘었으므로). 순이익 결측 분기는 2국면을 막지 않는다.',
+           'legend': {'1': '매출 증가·영업이익 미반영(턴어라운드 초기)', '2': '영업이익 증가율 > 매출 증가율 + 영업이익·순이익 모두 흑자(영업레버리지·헤게모니)',
                       '3': '매출 증가하나 영업이익 증가율 < 매출 증가율(헤게모니 상실 신호)', '4': '매출·영업이익 모두 감소', '0': '매출 감소·영업이익 증가(비용절감형)'},
            'rows': rows, 'debug': DEBUG[-40:]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -30,7 +30,7 @@ td .nm { font-weight:800; } td .code { color:#98a2b3; font-size:11px; margin-lef
 td .sec { display:inline-block; font-size:10.5px; padding:1px 6px; border-radius:8px; background:#eef2ff; color:#3730a3; margin-left:4px; }
 td .mk { font-size:10px; color:#98a2b3; margin-left:3px; }
 .fl { display:inline-block; font-size:10.5px; padding:1px 6px; border-radius:8px; margin-left:3px; font-weight:800; }
-.fl.n1 { background:#dbeafe; color:#1d4ed8; } .fl.e2 { background:#dcfce7; color:#15803d; } .fl.sl { background:#fef3c7; color:#b45309; } .fl.q4 { background:#fee2e2; color:#b42318; } .fl.st { background:#f1f5f9; color:#475467; }
+.fl.n1 { background:#dbeafe; color:#1d4ed8; } .fl.e2 { background:#dcfce7; color:#15803d; } .fl.sl { background:#fef3c7; color:#b45309; } .fl.q4 { background:#fee2e2; color:#b42318; } .fl.st { background:#f1f5f9; color:#475467; } .fl.d2 { background:#fde7e9; color:#9f1239; border:1px solid #f6c6cd; }
 .hist { display:inline-flex; gap:2px; vertical-align:middle; }
 .hist i { display:inline-block; width:11px; height:14px; border-radius:2px; background:#e4e7ec; }
 .hist i.h1 { background:#2563eb; } .hist i.h2 { background:#0f7b3f; } .hist i.h3 { background:#f0b429; } .hist i.h4 { background:#d92d20; } .hist i.h0 { background:#8b5cf6; }
@@ -58,12 +58,13 @@ svg.sp { background:#fff; border:1px solid #e4e7ec; border-radius:8px; }
 <div class="lg">
   동부 스몰캡 『투자의 定石』(2011·2016) 계량 기준 — 분기 실적의 <b>매출액 YoY vs 영업이익 YoY</b>로 전 상장사를 4국면으로 분류합니다.<br>
   <span class="ph p1">1</span> <b>매출만 증가</b>(최근 8분기 최대 매출·직전 하락기 뒤 턴어라운드)인데 영업이익은 못 따라옴 — 수요 회복 초기, 저가수주 구간 &nbsp;
-  <span class="ph p2">2</span> <b>영업이익 증가율 &gt; 매출 증가율</b> — 영업레버리지·헤게모니 보유, 주도주 구간(리포트 검증 BM 대비 +54~85%)<br>
+  <span class="ph p2">2</span> <b>영업이익 증가율 &gt; 매출 증가율</b>이면서 <b>영업이익·순이익 모두 흑자</b> — 영업레버리지·헤게모니 보유, 주도주 구간(리포트 검증 BM 대비 +54~85%)<br>
+  <span style="font-size:11.5px;color:#667085;padding-left:26px">※ 순이익 흑자 조건은 원문(동부 스몰캡) 기준에 더한 것 — 영업이익이 흑자여도 영업외에서 다 깎이면 헤게모니로 보지 않는다. 순이익을 못 구한 분기는 2국면을 막지 않는다.</span><br>
   <span class="ph p3">3</span> 매출은 늘어도 <b>영업이익 증가율 &lt; 매출 증가율</b> — 헤게모니 상실 신호, "모두가 흥분할 때 뒷문으로" &nbsp;
   <span class="ph p4">4</span> <b>매출·영업이익 모두 감소</b> — 1국면 진입까지 무관심 &nbsp;
   <span class="ph p0">0</span> 매출 감소·영업이익 증가(비용절감형 생존)<br>
   플래그: <span class="fl n1">1국면 신규</span> 직전 분기 ≠1 → 1 &nbsp; <span class="fl e2">2국면 초입</span> 직전 분기 ≠2 → 2 &nbsp; <span class="fl st">n분기 유지</span> 같은 국면 연속 분기 수 — <b>1국면 유지·2국면 유지</b> 버튼(기본 2분기↑)으로 1회성 진입을 걸러냄 &nbsp;
-  <span class="fl sl">둔화</span> 2국면이지만 영업이익 증가율이 직전 분기보다 낮아짐(중·후반) &nbsp; <span class="fl q4">4Q</span> 최근 분기가 4Q — 인센티브 등 일회성 비용으로 3국면 오판 주의
+  <span class="fl d2">순손실 제외</span> 2국면 조건(영업이익 증가율 &gt; 매출 증가율)은 채웠지만 <b>순이익이 적자</b>라 2국면에서 뺌 &nbsp; <span class="fl sl">둔화</span> 2국면이지만 영업이익 증가율이 직전 분기보다 낮아짐(중·후반) &nbsp; <span class="fl q4">4Q</span> 최근 분기가 4Q — 인센티브 등 일회성 비용으로 3국면 오판 주의
 </div>
 <div class="sum" id="sum"></div>
 <div class="bar">
@@ -122,6 +123,7 @@ function flags(r){
   if(r.new1) h+='<span class="fl n1">1국면 신규</span>';
   if(r.entry2) h+='<span class="fl e2">2국면 초입</span>';
   else if((r.ph===2||r.ph===1)&&r.streak>1) h+=`<span class="fl st">${r.ph}국면 ${r.streak}분기 유지</span>`;
+  if(r.d2) h+='<span class="fl d2">순손실 제외</span>';
   if(r.slow) h+='<span class="fl sl">둔화</span>';
   if(r.q4) h+='<span class="fl q4">4Q</span>';
   return h;

@@ -33,6 +33,12 @@ td .mk { font-size:10px; color:#98a2b3; margin-left:3px; }
 .fl.n1 { background:#dbeafe; color:#1d4ed8; } .fl.e2 { background:#dcfce7; color:#15803d; } .fl.sl { background:#fef3c7; color:#b45309; } .fl.q4 { background:#fee2e2; color:#b42318; } .fl.st { background:#f1f5f9; color:#475467; } .fl.tn { background:#dcfce7; color:#15803d; } .fl.fa { background:#e0e7ff; color:#4338ca; }
 .fl.sd { background:#f1f5f9; color:#334155; } .fl.nw { background:#fff7ed; color:#b45309; }
 .fl.ho { background:#fde7e9; color:#9f1239; } .fl.qq { background:#fef9c3; color:#854d0e; }
+.mabox { margin-top:8px; padding:9px 12px; background:#f6f8fc; border:1px solid #e3e8f0; border-radius:8px; font-size:12.5px; color:#475467; }
+.mabox .hd { font-weight:700; font-size:13.5px; margin-right:10px; }
+.mabox .up { color:#15803d; } .mabox .dn { color:#b42318; } .mabox .mid { color:#b45309; }
+.mabox .cell { display:inline-block; min-width:104px; margin:2px 10px 2px 0; }
+.mabox .cell i { color:#667085; font-style:normal; font-size:11px; margin-right:4px; }
+.mabox b { font-variant-numeric:tabular-nums; }
 .hist { display:inline-flex; gap:2px; vertical-align:middle; }
 .hist i { display:inline-block; width:11px; height:14px; border-radius:2px; background:#e4e7ec; }
 .hist i.h1 { background:#2563eb; } .hist i.h2 { background:#0f7b3f; } .hist i.h3 { background:#f0b429; } .hist i.h4 { background:#d92d20; } .hist i.h0 { background:#8b5cf6; }
@@ -177,6 +183,56 @@ function valbar(r){
     cell('자본', r.eq==null?'—':fnum(r.eq,1)+'억', neg(r.eq))+
     '</div>';
 }
+// ── 정배열 ─────────────────────────────────────────────────
+// 5일선 > 20일선 > 60일선이면 정배열, 반대면 역배열, 그 외 혼조.
+// 일봉은 /api/history 가 최대 96거래일치를 준다 — 120일선은 그래서 뺐다.
+const MAC = {};                       // 종목별 캐시(한 번 받으면 다시 안 부른다)
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+function maCalc(cl){
+  const ma = n => cl.length>=n ? mean(cl.slice(-n)) : null;
+  const at = (n,k) => cl.length>=n+k ? mean(cl.slice(cl.length-n-k, cl.length-k)) : null;
+  const m5=ma(5), m20=ma(20), m60=ma(60), px=cl[cl.length-1];
+  let st='mid', lb='혼조';
+  if(m5!=null&&m20!=null&&m60!=null){
+    if(m5>m20&&m20>m60){ st='up'; lb='정배열'; }
+    else if(m5<m20&&m20<m60){ st='dn'; lb='역배열'; }
+  }
+  let days=0;                         // 며칠째 그 상태인지
+  if(st!=='mid'){
+    for(let k=0;k<cl.length;k++){
+      const a=at(5,k), b=at(20,k), c=at(60,k);
+      if(a==null||b==null||c==null) break;
+      const ok = st==='up' ? (a>b&&b>c) : (a<b&&b<c);
+      if(ok) days++; else break;
+    }
+  }
+  return {px,m5,m20,m60,st,lb,days};
+}
+function maRender(el,o){
+  if(!o){ el.innerHTML='<span class="mid">이동평균을 불러오지 못했다</span>'; return; }
+  const f=v=>v==null?'—':Math.round(v).toLocaleString('ko-KR');
+  const gap=v=>v==null?'':` <i>(${((o.px/v-1)*100>=0?'+':'')+((o.px/v-1)*100).toFixed(1)}%)</i>`;
+  el.innerHTML =
+    `<span class="hd ${o.st}">${o.lb}${o.days?` · ${o.days}일째`:''}</span>`+
+    `<span class="cell"><i>현재가</i><b>${f(o.px)}</b></span>`+
+    `<span class="cell"><i>5일</i><b>${f(o.m5)}</b>${gap(o.m5)}</span>`+
+    `<span class="cell"><i>20일</i><b>${f(o.m20)}</b>${gap(o.m20)}</span>`+
+    `<span class="cell"><i>60일</i><b>${f(o.m60)}</b>${gap(o.m60)}</span>`;
+}
+function maLoad(code){
+  const el=document.getElementById('ma-'+code); if(!el) return;
+  if(MAC[code]!==undefined){ maRender(el,MAC[code]); return; }
+  fetch('/api/history?codes='+encodeURIComponent(code)+'&days=100')
+    .then(r=>r.json())
+    .then(j=>{
+      const row=(j.data||[])[0]||{};
+      const cl=(row.closes||[]).filter(v=>typeof v==='number'&&v>0);
+      MAC[code]= cl.length>=60 ? maCalc(cl) : null;
+      if(!MAC[code]&&cl.length) MAC[code]=null;
+      maRender(el,MAC[code]);
+    })
+    .catch(()=>{ MAC[code]=null; maRender(el,null); });
+}
 function detail(r){
   const n=r.rev.length, off=n-r.rgs.length;
   let t='<table><tr><th>분기</th>'+r.rev.map((_,i)=>`<th>${esc(D.quarters[D.quarters.indexOf(r.ql[r.ql.length-1])-n+1+i]||'')}</th>`).join('')+'</tr>';
@@ -190,7 +246,7 @@ function detail(r){
   t+='<tr><td>영익 YoY</td>'+r.rev.map((_,i)=>{const g=i>=off?r.ogs[i-off]:null;return `<td class="${cls(g)}">${fpct(g)}</td>`;}).join('')+'</tr>';
   const hoff=n-r.hist.length;
   t+='<tr><td>국면</td>'+r.rev.map((_,i)=>`<td>${i>=hoff?phb(r.hist[i-hoff]):''}</td>`).join('')+'</tr></table>';
-  return `<div class="dt">${spark(r)}<div>${t}${valbar(r)}<div style="font-size:11px;color:#667085;margin-top:6px">재무제표: ${r.fs==='CFS'?'연결':'별도'} · 업종 ${esc(r.sec)} · <a href="https://finance.naver.com/item/main.naver?code=${r.c}" target="_blank">네이버</a> · <a href="https://comp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A${r.c}" target="_blank">FnGuide</a></div></div></div>`;
+  return `<div class="dt">${spark(r)}<div>${t}${valbar(r)}<div id="ma-${r.c}" class="mabox">이동평균 불러오는 중…</div><div style="font-size:11px;color:#667085;margin-top:6px">재무제표: ${r.fs==='CFS'?'연결':'별도'} · 업종 ${esc(r.sec)} · <a href="https://finance.naver.com/item/main.naver?code=${r.c}" target="_blank">네이버</a> · <a href="https://comp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A${r.c}" target="_blank">FnGuide</a></div></div></div>`;
 }
 function draw(){
   const r=rows(); const tb=document.getElementById('tb'); let h='';
@@ -212,7 +268,7 @@ document.getElementById('sec').onchange=e=>{SEC=e.target.value;draw();};
 document.getElementById('cap').onchange=e=>{CAP=+e.target.value;draw();};
 document.getElementById('st').onchange=e=>{ST=+e.target.value;draw();};
 document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(SK===k) SA=-SA; else {SK=k; SA=(k==='n')?1:-1;} draw();});
-document.getElementById('tb').onclick=e=>{const tr=e.target.closest('tr.r'); if(!tr) return; OPEN=OPEN===tr.dataset.c?null:tr.dataset.c; draw();};
+document.getElementById('tb').onclick=e=>{const tr=e.target.closest('tr.r'); if(!tr) return; OPEN=OPEN===tr.dataset.c?null:tr.dataset.c; draw(); if(OPEN) maLoad(OPEN);};
 fetch('/data/hege.json?r='+Date.now()).then(r=>r.json()).then(d=>{
   D=d; prep(); draw();
   document.getElementById('upd').innerHTML=`갱신 ${esc(d.updated)} · 기준 최신 분기 ${esc(d.asof_quarter)}(종목별 공시 시점에 따라 다름) · 분류 ${d.n.toLocaleString()} / 유니버스 ${d.universe.toLocaleString()}종목 · ${esc(d.source)}${d.quota_hit?' · <b style="color:#d92d20">DART 한도 초과로 일부 누락</b>':''}`;

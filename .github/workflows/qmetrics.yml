@@ -1,0 +1,53 @@
+name: 분기 체력지표 (재고일수·순현금·CapEx·주주환원)
+
+# DART는 평일 낮에 다중조회가 매우 느려진다(헤게모니 때 배치당 40초 → 590초로 15배).
+# 그래서 push 트리거를 두지 않는다 — 스크립트를 고쳐도 낮에 자동으로 뜨지 않게.
+# 정기 실행은 한국 시간 새벽, 급할 때는 workflow_dispatch 로 돌린다.
+on:
+  schedule:
+    - cron: '40 18 * * 0,3'      # 03:40 KST 월·목
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '종목코드만 (쉼표, 비우면 전체)'
+        required: false
+        default: ''
+      maxco:
+        description: '최대 종목 수 (0=전부)'
+        required: false
+        default: '0'
+      nq:
+        description: '최근 몇 분기'
+        required: false
+        default: '6'
+
+concurrency:
+  group: qmetrics
+  cancel-in-progress: false
+
+jobs:
+  qmetrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: 수집
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          ONLY:  ${{ github.event.inputs.only }}
+          MAXCO: ${{ github.event.inputs.maxco }}
+          NQ:    ${{ github.event.inputs.nq }}
+          BUDGET_MIN: '50'
+        run: python3 -I qmetrics.py
+      - name: 커밋
+        if: always()
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/qmetrics.json || true
+          git diff --cached --quiet && echo "변경 없음" && exit 0
+          git commit -m "분기 체력지표 갱신"
+          git pull --rebase --autostash || true
+          git push

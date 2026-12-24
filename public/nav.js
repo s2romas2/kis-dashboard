@@ -114,13 +114,14 @@
   // ── 사이트 분리 ─────────────────────────────────────────────
   // 로그인이 아니라 화면 분리다. 누구나 전환할 수 있고, 접근을 막지는 않는다.
   // 그룹의 w 가 기본 소유자('s' 세호 / 'm' 민우 / 'both' 공통), 항목 4번째 칸으로 개별 예외.
-  const SITES = [['s', '세호'], ['m', '민우']];
+  const SITES = [['s', '세호'], ['m', '민우'], ['all', '공통']];   // 'all' = 세호·민우 메뉴를 한 번에 보는 공통 뷰
   const owner = (g, it) => (it && it[3]) || g.w || 'both';
-  const visible = (g, it, site) => { const o = owner(g, it); return o === 'both' || o === site; };
+  const visible = (g, it, site) => { if (site === 'all') return true; const o = owner(g, it); return o === 'both' || o === site; };
   function pick() {
     let v = null;
     try { v = localStorage.getItem('site'); } catch (e) {}
-    if (v !== 's' && v !== 'm') v = null;
+    if (v !== 's' && v !== 'm' && v !== 'all') v = null;
+    if (v === 'all') return v;   // 공통 뷰는 어느 페이지에서든 그대로 유지
     // 지금 보고 있는 페이지가 한쪽 전용이면 그쪽으로 맞춘다
     const owners = new Set();
     MENUS.forEach(g => g.items.forEach(it => { if (isCur(it[0])) owners.add(owner(g, it)); }));

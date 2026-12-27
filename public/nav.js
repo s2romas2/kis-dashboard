@@ -88,7 +88,16 @@
   #gnav .dd { display:none; position:absolute; left:0; top:46px; background:#fff; border:1px solid #e5e8ee;
     border-radius:0 0 12px 12px; box-shadow:0 10px 24px rgba(20,30,60,.12); min-width:250px; padding:8px; }
   #gnav .cat.open .dd { display:block; }
-  #gnav .dd a { display:block; padding:9px 11px; border-radius:8px; text-decoration:none; }
+  #gnav .dd a { display:grid; grid-template-columns:18px 1fr; column-gap:7px; align-items:start;
+    padding:9px 11px; border-radius:8px; text-decoration:none; }
+  /* 별은 두 줄(이름·설명)에 걸쳐 왼쪽에 선다 */
+  #gnav .dd .star { grid-row:1 / span 2; font-size:14px; line-height:1.15; color:#c3cad6; cursor:pointer;
+    user-select:none; text-align:center; }
+  #gnav .dd .star:hover { color:#f0a500; transform:scale(1.18); }
+  #gnav .dd .star.f { color:#f0a500; }
+  #gnav .dd .star:focus-visible { outline:2px solid #2f6df6; outline-offset:2px; border-radius:4px; }
+  #gnav .cat.fav > button { color:#b45309; }
+  #gnav .cat.fav > button .cnt { font-size:11px; font-weight:700; color:#8a93a2; }
   #gnav .dd a:hover { background:#f2f6fe; }
   #gnav .dd a.on { background:#eef4ff; }
   #gnav .dd .n { font-size:13px; font-weight:800; color:#1a1f2e; }
@@ -132,9 +141,57 @@
   let site = pick();
   function setSite(v) { site = v; try { localStorage.setItem('site', v); } catch (e) {} render(); }
 
+  // ── 즐겨찾기 ───────────────────────────────────────────────
+  // 세호·민우가 각자 다른 메뉴를 쓰므로 사이트별로 따로 저장한다.
+  // '공통' 뷰에서는 양쪽 즐겨찾기를 합쳐 보여 준다.
+  // 브라우저에만 남는다 — 기기를 바꾸면 다시 찍어야 한다.
+  const favKey = v => 'fav:' + v;
+  function favLoad(v) {
+    try { const a = JSON.parse(localStorage.getItem(favKey(v)) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function favList() {
+    if (site !== 'all') return favLoad(site);
+    const seen = new Set(), out = [];
+    ['s', 'm'].forEach(v => favLoad(v).forEach(h => { if (!seen.has(h)) { seen.add(h); out.push(h); } }));
+    return out;
+  }
+  function favHas(h) { return favList().indexOf(h) >= 0; }
+  function favToggle(h) {
+    const v = site === 'all' ? 's' : site;          // 공통 뷰에서 찍으면 세호 쪽에 넣는다
+    const a = favLoad(v), i = a.indexOf(h);
+    if (i >= 0) a.splice(i, 1); else a.push(h);
+    try { localStorage.setItem(favKey(v), JSON.stringify(a)); } catch (e) {}
+    render();
+  }
+  function favItems() {
+    // 저장된 주소로 메뉴 항목을 되찾는다. 메뉴에서 사라진 주소는 조용히 버린다.
+    const idx = {};
+    MENUS.forEach(g => g.items.forEach(it => { if (!idx[it[0]]) idx[it[0]] = it; }));
+    return favList().map(h => idx[h]).filter(Boolean);
+  }
+
   const el = document.createElement('nav');
   el.id = 'gnav';
   document.body.prepend(el);
+
+  function row(it) {
+    const on = isCur(it[0]) && (location.hash ? it[0].includes(location.hash) : !it[0].includes('#'));
+    const f = favHas(it[0]);
+    return `<a href="${it[0]}" class="${on ? 'on' : ''}">
+      <span class="star ${f ? 'f' : ''}" data-fav="${it[0]}" role="button" tabindex="0"
+            title="${f ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${f ? '★' : '☆'}</span>
+      <div class="n">${it[1]}</div><div class="d">${it[2]}</div></a>`;
+  }
+  function favCat() {
+    const its = favItems();
+    if (!its.length) return '';
+    const cur = its.some(it => isCur(it[0]));
+    return `<div class="cat fav ${cur ? 'cur' : ''}">
+      <button type="button">★ 즐겨찾기 <span class="cnt">${its.length}</span> ▾</button>
+      <div class="dd">${its.map(it => row(it)).join('')}</div>
+    </div>`;
+  }
 
   function render() {
     const groups = MENUS
@@ -145,19 +202,23 @@
       '<div class="who">' + SITES.map(([v, label]) =>
         `<button type="button" class="${v === site ? 'on' : ''}" data-site="${v}">${label}</button>`).join('') +
       '</div>' +
+      favCat() +
       groups.map((x, i) => {
         const cur = x.items.some(it => isCur(it[0]));
         return `<div class="cat ${cur ? 'cur' : ''}" data-i="${i}">
           <button type="button">${x.g.t} ▾</button>
-          <div class="dd">${x.items.map(it =>
-            `<a href="${it[0]}" class="${isCur(it[0]) && (location.hash ? it[0].includes(location.hash) : !it[0].includes('#')) ? 'on' : ''}">
-               <div class="n">${it[1]}</div><div class="d">${it[2]}</div></a>`).join('')}</div>
+          <div class="dd">${x.items.map(it => row(it)).join('')}</div>
         </div>`;
       }).join('') + '<span class="sp"></span></div>';
     wire();
   }
 
   function wire() {
+  el.querySelectorAll('.star').forEach(st => {
+    const go = e => { e.preventDefault(); e.stopPropagation(); favToggle(st.getAttribute('data-fav')); };
+    st.addEventListener('click', go);
+    st.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+  });
   el.querySelectorAll('.who button').forEach(b => {
     b.addEventListener('click', e => { e.stopPropagation(); setSite(b.getAttribute('data-site')); });
   });

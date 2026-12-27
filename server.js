@@ -257,6 +257,29 @@ async function valwsSave(body) {
   return out;
 }
 
+// ───── 투자일지 서버 저장: public/data/ilji.json 커밋 (valws와 같은 GitHub Contents API 경로)
+// 분기 단위로 바꿔 쓰므로 다른 분기 기록은 건드리지 않는다. 비밀번호는 VALWS_PASS를 함께 쓴다.
+let iljiLock = Promise.resolve();
+async function iljiSave(body) {
+  const q = String(body.q || '').trim();
+  if (!/^\d{2}\.[1-4]Q$/.test(q)) throw new Error('분기 형식이 아닙니다 (예: 26.4Q)');
+  if (!Array.isArray(body.rows)) throw new Error('rows 없음');
+  if (body.rows.length > 500) throw new Error('한 분기 500종목까지');
+  const P = 'public/data/ilji.json';
+  for (let t = 0; t < 2; t++) {
+    try {
+      const cur = await ghGet(P);
+      const d = cur.json || { q: {} };
+      if (!d.q) d.q = {};
+      d.q[q] = body.rows;
+      d.updated = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
+      await ghPut(P, d, cur.sha, '투자일지 ' + q + ' 저장 (' + body.rows.length + '종목, ' + (body.who || '?') + ')');
+      DATA_CACHE.delete('/data/ilji.json');
+      return { ok: true, q: q, n: body.rows.length, updated: d.updated };
+    } catch (e) { if (t === 1) throw e; await sleep(1500); }
+  }
+}
+
 const server = http.createServer(async function (req, res) {
   const u = new URL(req.url, 'http://x');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -269,6 +292,19 @@ const server = http.createServer(async function (req, res) {
       const body = JSON.parse(await readBody(req) || '{}');
       if (String(body.pass || '') !== process.env.VALWS_PASS) { res.statusCode = 403; res.end('{"error":"비밀번호 불일치"}'); return; }
       const r = await (valwsLock = valwsLock.catch(function () {}).then(function () { return valwsSave(body); }));
+      res.end(JSON.stringify(r));
+    } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: e.message })); }
+    return;
+  }
+
+  if (u.pathname === '/api/ilji/save') {
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    if (req.method !== 'POST') { res.statusCode = 405; res.end('{"error":"POST"}'); return; }
+    if (!process.env.GH_TOKEN || !process.env.VALWS_PASS) { res.statusCode = 503; res.end(JSON.stringify({ error: '서버에 GH_TOKEN / VALWS_PASS 환경변수가 없습니다 (Render → Environment)' })); return; }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      if (String(body.pass || '') !== process.env.VALWS_PASS) { res.statusCode = 403; res.end('{"error":"비밀번호 불일치"}'); return; }
+      const r = await (iljiLock = iljiLock.catch(function () {}).then(function () { return iljiSave(body); }));
       res.end(JSON.stringify(r));
     } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: e.message })); }
     return;

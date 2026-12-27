@@ -73,6 +73,9 @@
     { t: '민우', w: 'm', items: [
       ['/', '🏠 섹터 대시보드', '11개 GICS 섹터 실시간 시세'],
     ]},
+    { t: '공통', w: 'both', items: [
+      ['/ilji.html', '📓 투자일지', '코스피·코스닥 전 상장사에서 종목을 가져와 종가기준 주가·PER·PBR·ROE와 함께 매매근거 기록 · 수정할 때마다 날짜·작성자 기록 · 엑셀 내려받기'],
+    ]},
   ];
 
   const css = `
@@ -125,7 +128,8 @@
   // 그룹의 w 가 기본 소유자('s' 세호 / 'm' 민우 / 'both' 공통), 항목 4번째 칸으로 개별 예외.
   const SITES = [['s', '세호'], ['m', '민우'], ['all', '공통']];   // 'all' = 세호·민우 메뉴를 한 번에 보는 공통 뷰
   const owner = (g, it) => (it && it[3]) || g.w || 'both';
-  const visible = (g, it, site) => { if (site === 'all') return true; const o = owner(g, it); return o === 'both' || o === site; };
+  // 공통 뷰는 '둘이 같이 쓰는 것'만 — 즐겨찾기(favCat)와 공통 그룹. 세호·민우 메뉴는 각자 뷰에서 본다.
+  const visible = (g, it, site) => { const o = owner(g, it); return site === 'all' ? o === 'both' : (o === 'both' || o === site); };
   function pick() {
     let v = null;
     try { v = localStorage.getItem('site'); } catch (e) {}

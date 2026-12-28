@@ -261,23 +261,123 @@ async function valwsSave(body) {
 // 분기 단위로 바꿔 쓰므로 다른 분기 기록은 건드리지 않는다. 비밀번호는 VALWS_PASS를 함께 쓴다.
 let iljiLock = Promise.resolve();
 async function iljiSave(body) {
-  const q = String(body.q || '').trim();
-  if (!/^\d{2}\.[1-4]Q$/.test(q)) throw new Error('분기 형식이 아닙니다 (예: 26.4Q)');
-  if (!Array.isArray(body.rows)) throw new Error('rows 없음');
-  if (body.rows.length > 500) throw new Error('한 분기 500종목까지');
+  // q + rows 는 한 분기 기록, bm 은 분기와 무관한 기업별 BM·소견. 둘 중 온 것만 바꾼다.
+  const q = body.q == null ? null : String(body.q).trim();
+  if (q !== null) {
+    if (!/^\d{2}\.[1-4]Q$/.test(q)) throw new Error('분기 형식이 아닙니다 (예: 26.4Q)');
+    if (!Array.isArray(body.rows)) throw new Error('rows 없음');
+    if (body.rows.length > 500) throw new Error('한 분기 500종목까지');
+  }
+  if (body.bm != null && (typeof body.bm !== 'object' || Array.isArray(body.bm))) throw new Error('bm 형식 오류');
+  if (body.bm && Object.keys(body.bm).length > 3000) throw new Error('BM·소견 3000종목까지');
+  if (q === null && body.bm == null) throw new Error('저장할 내용이 없습니다');
   const P = 'public/data/ilji.json';
   for (let t = 0; t < 2; t++) {
     try {
       const cur = await ghGet(P);
       const d = cur.json || { q: {} };
       if (!d.q) d.q = {};
-      d.q[q] = body.rows;
+      if (q !== null) d.q[q] = body.rows;
+      if (body.bm != null) d.bm = body.bm;
       d.updated = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
-      await ghPut(P, d, cur.sha, '투자일지 ' + q + ' 저장 (' + body.rows.length + '종목, ' + (body.who || '?') + ')');
+      const what = q !== null ? q + ' ' + body.rows.length + '종목'
+                 : 'BM·소견 ' + Object.keys(body.bm).length + '종목';
+      await ghPut(P, d, cur.sha, '투자일지 ' + what + ' 저장 (' + (body.who || '?') + ')');
       DATA_CACHE.delete('/data/ilji.json');
-      return { ok: true, q: q, n: body.rows.length, updated: d.updated };
+      return { ok: true, q: q, n: q !== null ? body.rows.length : Object.keys(body.bm).length, updated: d.updated };
     } catch (e) { if (t === 1) throw e; await sleep(1500); }
   }
+}
+
+// ───── 구글 스프레드시트 연동 ─────────────────────────────────────────────
+// 방향 1 (대시보드 → 시트): /api/univ.csv · /api/live.csv 를 시트에서 IMPORTDATA 로 빨아들인다.
+// 방향 2 (시트 → 대시보드): 게시된 시트를 서버가 CSV 로 읽어 온다. 시트 ID 는 저장소에 두지 않고
+//   Render 환경변수 SHEET_ID 에 둔다 — ilji.json 은 공개 저장소에 올라가므로 거기 적으면 그대로 노출된다.
+// /data/*.json 을 서버 안에서 읽는다 — GitHub main 최신본 우선, 실패하면 로컬 파일.
+const JSON_CACHE = new Map();
+async function readData(rel) {
+  const name = rel.replace(/^\/data\//, '');
+  const hit = JSON_CACHE.get(name);
+  if (hit && Date.now() - hit.t < DATA_TTL) return hit.v;
+  let v = null;
+  try {
+    const r = await fetch(RAW_BASE + name, { headers: { 'user-agent': 'kis-dashboard' } });
+    if (r.ok) v = await r.json();
+  } catch (e) { /* 폴백 */ }
+  if (v == null) {
+    try { v = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'data', name), 'utf8')); }
+    catch (e) { throw new Error(name + ' 을 읽지 못했습니다'); }
+  }
+  if (JSON_CACHE.size > 40) JSON_CACHE.clear();
+  JSON_CACHE.set(name, { t: Date.now(), v: v });
+  return v;
+}
+
+function csvCell(v) {
+  if (v == null) return '';
+  const s = String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+const csvLine = a => a.map(csvCell).join(',');
+
+// 전 상장사 + 저장된 밸류 스냅샷. 2,500종목에 실시간 시세를 붙이면 IMPORTDATA 가 시간 초과되므로
+// 여기서는 hege.json 의 스냅샷을 쓰고, 기준일을 열에 적어 오해가 없게 한다.
+async function univCsv() {
+  const [fin, heg] = await Promise.all([readData('/data/finall.json'), readData('/data/hege.json')]);
+  const H = {};
+  for (const r of (heg && heg.rows) || []) H[r.c] = r;
+  const out = [csvLine(['종목코드', '종목명', '시장', '섹터', '주가', 'PER', 'PBR', 'ROE', '시가총액(억)', '재무기준', '밸류기준일'])];
+  const asof = (heg && heg.updated) ? String(heg.updated).slice(0, 10) : '';
+  for (const [c, v] of Object.entries((fin && fin.rows) || {})) {
+    if (v.mkt !== 'KOSPI' && v.mkt !== 'KOSDAQ') continue;          // 코넥스 제외
+    const h = H[c] || {};
+    out.push(csvLine([c, v.n, v.mkt === 'KOSPI' ? '코스피' : '코스닥', v.sec || '',
+      h.px == null ? '' : h.px, h.per == null ? '' : h.per, h.pbr == null ? '' : h.pbr,
+      h.roe == null ? '' : h.roe, h.cap == null ? '' : h.cap, v.q || '', h.px == null ? '' : asof]));
+  }
+  return out.join('\n');
+}
+
+// 지정한 종목만 지금 시세로. 시트의 관심 종목 줄에 =IMPORTDATA(".../api/live.csv?codes="&...) 로 쓴다.
+async function liveCsv(codesRaw) {
+  const codes = String(codesRaw || '').split(',').map(x => x.trim()).filter(x => /^\d{6}$/.test(x)).slice(0, 120);
+  const out = [csvLine(['종목코드', '종목명', '주가', 'PER', 'PBR', 'ROE', '시가총액(억)', '재무기준', '조회시각'])];
+  if (!codes.length) return out.join('\n');
+  const fin = await readData('/data/finall.json');
+  const F = (fin && fin.rows) || {};
+  const now = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
+  const qs = await mapLimit(codes, 3, function (c) { return fetchQuoteOnce(c).catch(function () { return null; }); });
+  codes.forEach(function (c, i) {
+    const q = qs[i], f = F[c] || {};
+    const cap = q && !q.error ? q.mktcapEok : null;
+    const per = (cap && f.ni > 0) ? +(cap / f.ni).toFixed(2) : '';
+    const pbr = (cap && f.eq) ? +(cap / f.eq).toFixed(2) : '';
+    const roe = (f.ni != null && f.eq) ? +(f.ni / f.eq * 100).toFixed(1) : '';
+    out.push(csvLine([c, f.n || '', q && q.price != null ? q.price : '',
+      (f.ni != null && f.ni <= 0) ? '적자' : per, pbr, roe, cap == null ? '' : cap, f.q || '', now]));
+  });
+  return out.join('\n');
+}
+
+// 게시된 구글 시트 한 탭을 CSV 로 읽어 온다 (60초 캐시). 탭 이름만 받고 시트 ID 는 서버가 쥔다.
+const SHEET_CACHE = new Map();
+async function sheetCsv(tab) {
+  const id = process.env.SHEET_ID;
+  if (!id) throw new Error('서버에 SHEET_ID 환경변수가 없습니다 (Render → Environment)');
+  if (!/^[\w-]{20,100}$/.test(id)) throw new Error('SHEET_ID 형식이 올바르지 않습니다');
+  const name = String(tab || '').slice(0, 60);
+  if (!name) throw new Error('탭 이름이 없습니다');
+  const hit = SHEET_CACHE.get(name);
+  if (hit && Date.now() - hit.t < 60000) return hit.v;
+  const url = 'https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(name);
+  const r = await fetch(url, { redirect: 'follow' });
+  const txt = await r.text();
+  // 공유가 안 된 시트는 로그인 페이지로 돌려보낸다 — CSV 가 아니라 HTML 이 온다.
+  if (!r.ok) throw new Error('구글 시트를 읽지 못했습니다 (HTTP ' + r.status + ')');
+  if (/^\s*</.test(txt) || /accounts\.google\.com/.test(txt.slice(0, 400)))
+    throw new Error('시트가 공개돼 있지 않습니다 — 공유를 "링크가 있는 모든 사용자 · 뷰어"로 바꿔 주세요');
+  SHEET_CACHE.set(name, { t: Date.now(), v: txt });
+  return txt;
 }
 
 const server = http.createServer(async function (req, res) {
@@ -294,6 +394,24 @@ const server = http.createServer(async function (req, res) {
       const r = await (valwsLock = valwsLock.catch(function () {}).then(function () { return valwsSave(body); }));
       res.end(JSON.stringify(r));
     } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: e.message })); }
+    return;
+  }
+
+  if (u.pathname === '/api/univ.csv' || u.pathname === '/api/live.csv') {
+    // IMPORTDATA 는 교차출처로 부르므로 CORS 를 열어 둔다. 공개 시세·재무라 민감하지 않다.
+    res.setHeader('content-type', 'text/csv; charset=utf-8');
+    res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('cache-control', 'public, max-age=300');
+    try {
+      res.end('\uFEFF' + (u.pathname === '/api/univ.csv' ? await univCsv() : await liveCsv(u.searchParams.get('codes'))));
+    } catch (e) { res.statusCode = 500; res.end('오류,' + csvCell(e.message)); }
+    return;
+  }
+
+  if (u.pathname === '/api/sheet') {
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    try { res.end(await sheetCsv(u.searchParams.get('tab'))); }
+    catch (e) { res.statusCode = 502; res.end('ERROR: ' + e.message); }
     return;
   }
 

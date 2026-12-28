@@ -370,6 +370,35 @@ async function liveCsv(codesRaw) {
   return out.join('\n');
 }
 
+// 전 상장사 성장률 — YoY·QoQ·국면. 시트에서 =IMPORTDATA 로 받아 간다.
+// 분모가 0 이하면 퍼센트가 거짓말이 되므로 숫자 대신 말로 적는다.
+function growPct(a, back) {
+  if (!a || a.length < back + 1) return '';
+  const cur = a[a.length - 1], base = a[a.length - 1 - back];
+  if (cur == null || base == null) return '';
+  if (base > 0 && cur > 0) return Math.round((cur - base) / base * 1000) / 10;
+  if (base > 0 && cur <= 0) return '적자전환';
+  if (base <= 0 && cur > 0) return '흑자전환';
+  return cur <= base ? '적자지속' : '적자축소';
+}
+async function growthCsv() {
+  const [fin, heg] = await Promise.all([readData('/data/finall.json'), readData('/data/hege.json')]);
+  const H = {};
+  for (const r of (heg && heg.rows) || []) H[r.c] = r;
+  const out = [csvLine(['종목코드', '종목명', '시장', '섹터', '주가',
+    '매출', '영업이익', '순이익', '매출', '영업이익', '순이익', '국면'])];
+  for (const [c, v] of Object.entries((fin && fin.rows) || {})) {
+    if (v.mkt !== 'KOSPI' && v.mkt !== 'KOSDAQ') continue;
+    const h = H[c] || {};
+    const ph = h.ph == null ? '' : (h.ph + '국면' + (h.streak > 0 ? ' ' + h.streak + '개분기 유지중' : ''));
+    out.push(csvLine([c, v.n, v.mkt === 'KOSPI' ? '코스피' : '코스닥', v.sec || '',
+      h.px == null ? '' : h.px,
+      growPct(h.rev, 4), growPct(h.op, 4), growPct(h.ni, 4),
+      growPct(h.rev, 1), growPct(h.op, 1), growPct(h.ni, 1), ph]));
+  }
+  return out.join('\n');
+}
+
 // 게시된 구글 시트 한 탭을 CSV 로 읽어 온다 (60초 캐시). 탭 이름만 받고 시트 ID 는 서버가 쥔다.
 const SHEET_CACHE = new Map();
 async function sheetCsv(tab) {
@@ -408,6 +437,15 @@ const server = http.createServer(async function (req, res) {
       const r = await (valwsLock = valwsLock.catch(function () {}).then(function () { return valwsSave(body); }));
       res.end(JSON.stringify(r));
     } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: e.message })); }
+    return;
+  }
+
+  if (u.pathname === '/api/growth.csv') {
+    res.setHeader('content-type', 'text/csv; charset=utf-8');
+    res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('cache-control', 'public, max-age=300');
+    try { res.end('\uFEFF' + await growthCsv()); }
+    catch (e) { res.statusCode = 500; res.end('오류,' + csvCell(e.message)); }
     return;
   }
 

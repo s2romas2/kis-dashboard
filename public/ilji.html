@@ -757,7 +757,6 @@ function renderGrow(){
         ${gcell(g.yoy[0])}${gcell(g.yoy[1])}${gcell(g.yoy[2])}
         ${gcell(g.qoq[0],true)}${gcell(g.qoq[1],true)}${gcell(g.qoq[2],true)}
         <td><span class="pill" style="background:${pbg};color:var(--ink);font-weight:${/→/.test(ph)?800:600};font-family:var(--f-b)" ${/→/.test(ph)?'title="이번 분기에 국면이 바뀌었습니다"':''}>${esc(ph||'—')}</span></td>
-        <td${g.bm?` title="${esc(g.bm)}"`:''}>${g.bm?`<div style="max-width:30em;font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--ink2)">${esc(g.bm.length>170?g.bm.slice(0,169)+'…':g.bm)}</div>`:'<i style="color:var(--ink3)">—</i>'}</td>
         <td${g.why?` title="${esc(g.why)}"`:''}><span class="sum" style="max-width:34em">${g.why?esc(g.why.slice(0,76))+(g.why.length>76?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td></tr>`;
     }).join('') + '</tbody></table></div>';
   renderNote();

@@ -272,7 +272,9 @@ async function iljiSave(body) {
   }
   if (body.bm != null && (typeof body.bm !== 'object' || Array.isArray(body.bm))) throw new Error('bm 형식 오류');
   if (body.bm && Object.keys(body.bm).length > 3000) throw new Error('BM·소견 3000종목까지');
-  if (q === null && body.bm == null) throw new Error('저장할 내용이 없습니다');
+  if (body.cal != null && (typeof body.cal !== 'object' || Array.isArray(body.cal))) throw new Error('cal 형식 오류');
+  if (body.cal && Object.keys(body.cal).length > 4000) throw new Error('캘린더 4000일까지');
+  if (q === null && body.bm == null && body.cal == null) throw new Error('저장할 내용이 없습니다');
   const P = 'public/data/ilji.json';
   for (let t = 0; t < 2; t++) {
     try {
@@ -281,12 +283,16 @@ async function iljiSave(body) {
       if (!d.q) d.q = {};
       if (q !== null) d.q[q] = body.rows;
       if (body.bm != null) d.bm = body.bm;
+      if (body.cal != null) d.cal = body.cal;
       d.updated = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
       const what = q !== null ? q + ' ' + body.rows.length + '종목'
-                 : 'BM·소견 ' + Object.keys(body.bm).length + '종목';
+                 : body.bm != null ? 'BM·소견 ' + Object.keys(body.bm).length + '종목'
+                 : '캘린더 ' + Object.keys(body.cal).length + '일';
       await ghPut(P, d, cur.sha, '투자일지 ' + what + ' 저장 (' + (body.who || '?') + ')');
       DATA_CACHE.delete('/data/ilji.json');
-      return { ok: true, q: q, n: q !== null ? body.rows.length : Object.keys(body.bm).length, updated: d.updated };
+      const n = q !== null ? body.rows.length
+              : body.bm != null ? Object.keys(body.bm).length : Object.keys(body.cal).length;
+      return { ok: true, q: q, n: n, updated: d.updated };
     } catch (e) { if (t === 1) throw e; await sleep(1500); }
   }
 }

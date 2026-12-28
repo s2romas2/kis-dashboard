@@ -401,25 +401,27 @@ async function growthCsv() {
 
 // 게시된 구글 시트 한 탭을 CSV 로 읽어 온다 (60초 캐시). 탭 이름만 받고 시트 ID 는 서버가 쥔다.
 const SHEET_CACHE = new Map();
-async function sheetCsv(tab) {
+async function sheetCsv(tab, headers) {
   const id = process.env.SHEET_ID;
   if (!id) throw new Error('서버에 SHEET_ID 환경변수가 없습니다 (Render → Environment)');
   if (!/^[\w-]{20,100}$/.test(id)) throw new Error('SHEET_ID 형식이 올바르지 않습니다');
   const name = String(tab || '').slice(0, 60);
   if (!name) throw new Error('탭 이름이 없습니다');
-  const hit = SHEET_CACHE.get(name);
+  const h = (headers === 2) ? 2 : 1;      // 머리글이 두 줄인 탭(기업별 성장률)은 2
+  const key = name + '|' + h;
+  const hit = SHEET_CACHE.get(key);
   if (hit && Date.now() - hit.t < 60000) return hit.v;
   // headers=1 이 없으면 구글이 머리글 행 수를 제멋대로 추론한다. 글자만 든 시트에서는
   // 여러 행을 한 머리글로 합쳐 버려서 데이터가 통째로 사라진다 (BM·소견 탭이 그랬다).
   const url = 'https://docs.google.com/spreadsheets/d/' + id
-    + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(name);
+    + '/gviz/tq?tqx=out:csv&headers=' + h + '&sheet=' + encodeURIComponent(name);
   const r = await fetch(url, { redirect: 'follow' });
   const txt = await r.text();
   // 공유가 안 된 시트는 로그인 페이지로 돌려보낸다 — CSV 가 아니라 HTML 이 온다.
   if (!r.ok) throw new Error('구글 시트를 읽지 못했습니다 (HTTP ' + r.status + ')');
   if (/^\s*</.test(txt) || /accounts\.google\.com/.test(txt.slice(0, 400)))
     throw new Error('시트가 공개돼 있지 않습니다 — 공유를 "링크가 있는 모든 사용자 · 뷰어"로 바꿔 주세요');
-  SHEET_CACHE.set(name, { t: Date.now(), v: txt });
+  SHEET_CACHE.set(key, { t: Date.now(), v: txt });
   return txt;
 }
 
@@ -462,7 +464,7 @@ const server = http.createServer(async function (req, res) {
 
   if (u.pathname === '/api/sheet') {
     res.setHeader('content-type', 'text/plain; charset=utf-8');
-    try { res.end(await sheetCsv(u.searchParams.get('tab'))); }
+    try { res.end(await sheetCsv(u.searchParams.get('tab'), Number(u.searchParams.get('h') || 1))); }
     catch (e) { res.statusCode = 502; res.end('ERROR: ' + e.message); }
     return;
   }

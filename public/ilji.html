@@ -113,6 +113,39 @@ details.src td{padding:9px 10px;vertical-align:top;line-height:1.6}
 details.src td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
 details.src code{font-family:var(--f-m);font-size:11.5px;background:var(--surf2);padding:1px 6px;border-radius:5px;color:var(--acc)}
 details.src .ft{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.7}
+/* ── 캘린더 ── */
+.calbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.calbar h2{font-size:19px;font-family:var(--f-d);letter-spacing:-.02em;min-width:7.5em}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);
+ border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.cal .dow{background:var(--surf2);padding:8px 0;text-align:center;font-family:var(--f-d);
+ font-weight:600;font-size:11.5px;color:var(--ink3)}
+.cal .dow.sun{color:var(--dn)} .cal .dow.sat{color:#2f6df6}
+.cal .d{background:var(--surf);min-height:104px;padding:7px 8px;cursor:pointer;position:relative;transition:background .1s}
+.cal .d:hover{background:var(--surf2)}
+.cal .d.off{background:var(--sunk);cursor:default}
+.cal .d.today .n{background:var(--acc);color:#fff;border-radius:50%;width:21px;height:21px;
+ display:inline-flex;align-items:center;justify-content:center}
+.cal .d.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.cal .d .n{font-family:var(--f-m);font-size:12.5px;color:var(--ink2);font-weight:500}
+.cal .d.sun .n{color:var(--dn)} .cal .d.sat .n{color:#2f6df6}
+.cal .d .ev{margin-top:4px;font-size:11px;line-height:1.45;color:var(--ink);background:var(--surf2);
+ border-left:2px solid var(--acc);border-radius:3px;padding:2px 5px;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+.cal .d .more{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.evlist{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--surf)}
+.evlist .row{display:grid;grid-template-columns:116px 1fr;gap:14px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.evlist .row:last-child{border-bottom:0}
+.evlist .row:hover{background:var(--surf2)}
+.evlist .dt{font-family:var(--f-m);font-size:12.5px;color:var(--ink3);padding-top:2px}
+.evlist .dt b{display:block;color:var(--ink);font-size:15px;font-weight:700}
+.evlist .ti{font-family:var(--f-d);font-weight:600;font-size:14.5px;color:var(--ink);margin-bottom:3px}
+.evlist .bd{font-size:13px;color:var(--ink2);line-height:1.65}
+.evlist .meta{font-size:11px;color:var(--ink3);font-family:var(--f-m);margin-top:5px}
+.dayed{border:1px solid var(--line2);border-radius:11px;background:var(--surf);margin-top:14px;padding:16px}
+.dayed h3{font-size:16px;margin-bottom:12px;font-family:var(--f-d)}
+.dayed input.ti{width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:8px;
+ padding:9px 13px;font-size:15px;font-weight:600;margin-bottom:10px}
 .empty{padding:46px 20px;text-align:center;color:var(--ink3);font-size:14px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);
  padding:11px 20px;border-radius:9px;font-size:13.5px;font-weight:600;z-index:200;box-shadow:0 8px 26px rgba(0,0,0,.26);display:none}
@@ -193,8 +226,9 @@ const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const stamp=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');
 function curQ(){ const d=new Date(Date.now()+9*36e5); return String(d.getUTCFullYear()%100).padStart(2,'0')+'.'+(Math.floor(d.getUTCMonth()/3)+1)+'Q'; }
 
-let UNIV={}, DOC={q:{},bm:{}}, QT=curQ(), WHO='세호', OPEN=null, DIRTY=false, PASS=null;
-let TAB='q';   // 'q' = 분기 기록, 'bm' = BM·소견, 'gs' = 구글시트
+let UNIV={}, DOC={q:{},bm:{},cal:{}}, QT=curQ(), WHO='세호', OPEN=null, DIRTY=false, PASS=null;
+let TAB='q';   // 'q' = 분기 기록, 'bm' = BM·소견, 'gs' = 구글시트, 'cal' = 캘린더
+let CAL={view:'month', ym:null, day:null};   // view: month 캘린더형 / list 목록형
 let GS={on:false, jong:null, bm:null, gr:null, err:null, at:null, view:'val'};
 
 function toast(m,ms){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on');
@@ -301,10 +335,13 @@ function renderTabs(){
   el.innerHTML=quarters().map(q=>`<button class="${TAB==='q'&&q===QT?'on':''}" data-q="${q}">${q}<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${(DOC.q[q]||[]).length}</span></button>`).join('')
     + `<button data-new="1" style="background:none;border:none;color:var(--ink3);font-weight:600" title="분기 추가">＋</button>`
     + `<button class="${TAB==='bm'?'on':''}" data-bm="1" style="margin-left:14px">🏭 BM·소견<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${Object.keys(DOC.bm||{}).length}</span></button>`
+    + `<button class="${TAB==='cal'?'on':''}" data-cal="1" style="margin-left:6px">📅 캘린더<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${calCount()||''}</span></button>`
     + `<button class="${TAB==='gs'?'on':''}" data-gs="1" style="margin-left:6px">📗 구글시트</button>`;
   el.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{ TAB='q'; QT=b.getAttribute('data-q'); OPEN=null; render(); }));
   const bb=el.querySelector('button[data-bm]');
   if(bb) bb.addEventListener('click',()=>{ TAB='bm'; OPEN=null; render(); });
+  const cb=el.querySelector('button[data-cal]');
+  if(cb) cb.addEventListener('click',()=>{ TAB='cal'; OPEN=null; render(); });
   const gb=el.querySelector('button[data-gs]');
   if(gb) gb.addEventListener('click',()=>{ TAB='gs'; OPEN=null; if(!GS.on) gsLoad(); else render(); });
   const nb=el.querySelector('button[data-new]');
@@ -329,9 +366,10 @@ function ipill(v){
 }
 function render(){
   renderTabs();
-  document.getElementById('refresh').style.display = (TAB==='bm'||TAB==='gs') ? 'none' : '';
+  document.getElementById('refresh').style.display = (TAB==='bm'||TAB==='gs'||TAB==='cal') ? 'none' : '';
   document.getElementById('save').style.display = TAB==='gs' ? 'none' : '';
-  document.querySelector('.add').style.display = TAB==='gs' ? 'none' : '';
+  document.querySelector('.add').style.display = (TAB==='gs'||TAB==='cal') ? 'none' : '';
+  document.querySelector('details.src').style.display = TAB==='cal' ? 'none' : '';
   let gb=document.getElementById('gsbar');
   if(TAB==='gs'){
     if(!gb){ gb=document.createElement('div'); gb.id='gsbar'; gb.className='add';
@@ -352,6 +390,7 @@ function render(){
   document.getElementById('q').placeholder = TAB==='bm'
     ? '종목명 또는 코드로 검색 — BM·소견을 적을 기업을 고르세요'
     : '종목명 또는 코드로 검색 (예: 삼성전자, 005930)';
+  if(TAB==='cal'){ renderCal(); return; }
   if(TAB==='gs'){ renderGS(); return; }
   if(TAB==='bm'){ renderBM(); return; }
   const rows=cur(), tw=document.getElementById('tw');
@@ -394,12 +433,152 @@ function renderNote(){
   장중에 누르면 그 시각 가격이라 종가와 다릅니다. 재무는 OpenDART 최근 분기 기준(연결 우선).
   <br><b>저장</b> — 💾 저장을 눌러야 서버에 올라갑니다. 저장하지 않고 창을 닫으면 사라집니다.
   ${DOC.updated?'<br><b>마지막 저장</b> — '+esc(DOC.updated):''}` + LEGEND;
-  if(TAB==='gs') n.innerHTML=`<b>구글 시트가 원본입니다</b> — 이 화면은 시트를 읽어 보여 줄 뿐이라 여기서 고칠 수 없습니다.
+  if(TAB==='cal') n.innerHTML=`<b>캘린더</b> — 날짜를 누르면 그날 기록을 적을 수 있습니다. 하루에 여러 건 적어도 됩니다.
+  <b>캘린더형</b>은 한 달을 격자로, <b>이벤트 나열형</b>은 최근 날짜부터 쭉 보여 줍니다.
+  <br>제목과 내용은 각각 적히고, 고칠 때마다 <b>적은 시각과 작성자</b>가 같이 남습니다.
+  매매근거와 같은 서식 도구(제목·굵게·형광펜·체크박스·날짜 넣기)를 씁니다.
+  <br><b>💾 저장</b>을 눌러야 서버에 올라갑니다.`;
+  else if(TAB==='gs') n.innerHTML=`<b>구글 시트가 원본입니다</b> — 이 화면은 시트를 읽어 보여 줄 뿐이라 여기서 고칠 수 없습니다.
   고치는 건 구글 시트에서 하고 <b>시트 다시 읽기</b>를 누르세요(서버가 60초 캐시하므로 방금 고친 내용은 잠시 뒤에 보입니다).
   <br><b>주가·PER·PBR·ROE</b>는 시트에 적지 않아도 됩니다 — <b>밸류 채우기</b>를 누르면 지금 시세로 계산해 넣습니다.
   시트 쪽에서도 자동으로 받고 싶으면 <code>=IMPORTDATA("https://kis-dashboard.onrender.com/api/live.csv?codes="&amp;TEXTJOIN(",",1,A2:A80))</code> 를 쓰세요.
   <br><b>탭 이름</b>은 <b>종목</b> / <b>BM·소견</b> 두 개여야 하고, 열은 머리글 이름으로 찾으므로 순서는 바꾸셔도 됩니다.
   <br><b>흐린 줄</b>은 거래정지·관리종목 등 거래상태가 있는 종목이고, <b>적자</b>는 최근 4분기 순이익이 0 이하라 PER을 낼 수 없는 기업입니다.` + LEGEND;
+}
+
+/* ── 캘린더 — 그날 무슨 일이 있었는지 적어 두는 곳.
+   보기는 두 가지: 캘린더형(한 달을 격자로) / 목록형(최근 기록부터 쭉).
+   하루에 여러 건 적을 수 있고, 각 건마다 제목·내용·작성자·적은 시각이 남는다. */
+const DOW=['일','월','화','수','목','금','토'];
+const ymOf=d=>d.slice(0,7);
+function todayKey(){ return today(); }
+function calDays(ym){
+  const [y,m]=ym.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1)), last=new Date(Date.UTC(y,m,0));
+  const lead=first.getUTCDay(), n=last.getUTCDate();
+  const out=[];
+  for(let i=0;i<lead;i++) out.push(null);
+  for(let d=1;d<=n;d++) out.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+  while(out.length%7) out.push(null);
+  return out;
+}
+function shiftYm(ym,delta){
+  let [y,m]=ym.split('-').map(Number);
+  m+=delta; while(m<1){m+=12;y--;} while(m>12){m-=12;y++;}
+  return `${y}-${String(m).padStart(2,'0')}`;
+}
+const evOf=k=>((DOC.cal||{})[k]||[]);
+function calCount(){ return Object.values(DOC.cal||{}).reduce((a,b)=>a+(b?b.length:0),0); }
+
+function renderCal(){
+  if(!CAL.ym) CAL.ym=ymOf(todayKey());
+  const tw=document.getElementById('tw');
+  let gb=document.getElementById('gsbar'); if(gb) gb.style.display='none';
+  const head=`<div class="calbar">
+      <div class="who" id="cv">
+        <button class="${CAL.view==='month'?'on':''}" data-v="month">📅 캘린더형</button>
+        <button class="${CAL.view==='list'?'on':''}" data-v="list">📋 이벤트 나열형</button></div>
+      ${CAL.view==='month'?`<button class="btn" id="cprev">‹</button>
+        <h2 id="cym">${CAL.ym.replace('-','년 ')}월</h2>
+        <button class="btn" id="cnext">›</button>
+        <button class="btn dim" id="ctoday">오늘</button>`:''}
+      <span style="font-size:12px;color:var(--ink3);margin-left:auto">기록 ${calCount()}건</span>
+    </div>`;
+  tw.innerHTML = head + (CAL.view==='month' ? calMonth() : calList()) + '<div id="dayed"></div>';
+  const cv=document.getElementById('cv');
+  cv.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CAL.view=b.getAttribute('data-v'); render(); }));
+  const g=id=>document.getElementById(id);
+  if(g('cprev')) g('cprev').addEventListener('click',()=>{ CAL.ym=shiftYm(CAL.ym,-1); render(); });
+  if(g('cnext')) g('cnext').addEventListener('click',()=>{ CAL.ym=shiftYm(CAL.ym,1); render(); });
+  if(g('ctoday')) g('ctoday').addEventListener('click',()=>{ CAL.ym=ymOf(todayKey()); CAL.day=todayKey(); render(); });
+  tw.querySelectorAll('[data-day]').forEach(el=>el.addEventListener('click',()=>{
+    CAL.day=el.getAttribute('data-day'); render(); }));
+  if(CAL.day) renderDay();
+  renderNote();
+}
+
+function calMonth(){
+  const days=calDays(CAL.ym), tk=todayKey();
+  return '<div class="cal">'
+    + DOW.map((d,i)=>`<div class="dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('')
+    + days.map((k,i)=>{
+        if(!k) return '<div class="d off"></div>';
+        const w=i%7, ev=evOf(k);
+        const cls=['d', w===0?'sun':w===6?'sat':'', k===tk?'today':'', k===CAL.day?'sel':''].filter(Boolean).join(' ');
+        return `<div class="${cls}" data-day="${k}">
+          <div class="n">${Number(k.slice(8))}</div>
+          ${ev.slice(0,2).map(e=>`<div class="ev" title="${esc(e.t||'')}">${esc(e.t||'(제목 없음)')}</div>`).join('')}
+          ${ev.length>2?`<div class="more">+${ev.length-2}건</div>`:''}</div>`;
+      }).join('') + '</div>';
+}
+
+function calList(){
+  const keys=Object.keys(DOC.cal||{}).filter(k=>evOf(k).length).sort((a,b)=>b.localeCompare(a));
+  if(!keys.length) return '<div class="empty">아직 적어 둔 날이 없습니다 — 캘린더형에서 날짜를 눌러 기록을 시작해 보세요.</div>';
+  const plain=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+  return '<div class="evlist">' + keys.map(k=>{
+    const d=new Date(k+'T00:00:00Z');
+    return evOf(k).map((e,i)=>`<div class="row" data-day="${k}">
+      <div class="dt">${i===0?`<b>${k.slice(5).replace('-','월 ')}일</b>${k.slice(0,4)} · ${DOW[d.getUTCDay()]}요일`:''}</div>
+      <div><div class="ti">${esc(e.t||'(제목 없음)')}</div>
+        <div class="bd">${plain(e.b)?esc(plain(e.b).slice(0,200))+(plain(e.b).length>200?'…':''):'<i style="color:var(--ink3)">내용 없음</i>'}</div>
+        <div class="meta">${esc(e.at||'')}${e.by?' · '+esc(e.by):''}</div></div></div>`).join('');
+  }).join('') + '</div>';
+}
+
+// 하루치 기록 편집 — 한 날에 여러 건 적을 수 있다
+function renderDay(){
+  const k=CAL.day, box=document.getElementById('dayed'); if(!box) return;
+  const d=new Date(k+'T00:00:00Z');
+  const ev=evOf(k);
+  box.innerHTML=`<div class="dayed">
+    <h3>${k.slice(0,4)}년 ${Number(k.slice(5,7))}월 ${Number(k.slice(8))}일 (${DOW[d.getUTCDay()]})
+      <span style="font-weight:400;font-size:12.5px;color:var(--ink3);margin-left:8px">${ev.length}건</span></h3>
+    <div id="evs"></div>
+    <div class="rowact"><button class="btn pri" id="evadd">+ 기록 추가</button>
+      <button class="btn dim" id="evclose" style="margin-left:auto">닫기</button></div></div>`;
+  const wrap=box.querySelector('#evs');
+  wrap.innerHTML = ev.length ? ev.map((e,i)=>`
+    <div class="fld" data-i="${i}" style="border-top:1px solid var(--line);padding-top:13px">
+      <input class="ti" data-f="t" value="${esc(e.t||'')}" placeholder="제목 — 무슨 일이 있었나">
+      <div class="tb" data-tb="${i}"></div>
+      <div class="ed" contenteditable="true" data-f="b" data-ph="그날 기록을 적으세요">${e.b||''}</div>
+      <div class="rowact"><span class="log">${e.at?esc(e.at):''}${e.by?' · '+esc(e.by):''}</span>
+        <button class="btn dim" data-del="${i}" style="margin-left:auto;color:var(--dn)">이 기록 삭제</button></div>
+    </div>`).join('') : '<div style="color:var(--ink3);font-size:13.5px;padding:8px 0">아직 비어 있습니다 — 아래 「기록 추가」를 누르세요.</div>';
+
+  wrap.querySelectorAll('.fld[data-i]').forEach(fld=>{
+    const i=+fld.getAttribute('data-i'), e=evOf(k)[i];
+    const stampIt=()=>{ e.at=stamp(); e.by=WHO; setDirty(true);
+      const l=fld.querySelector('.log'); if(l) l.textContent=e.at+' · '+e.by; };
+    const ti=fld.querySelector('input[data-f="t"]');
+    let t1=null;
+    ti.addEventListener('input',()=>{ clearTimeout(t1); t1=setTimeout(()=>{ e.t=ti.value; stampIt(); },500); });
+    ti.addEventListener('blur',()=>{ e.t=ti.value; });
+    const edx=fld.querySelector('.ed');
+    buildToolbar(fld.querySelector('.tb'), edx, {set note(v){e.b=v;}, get note(){return e.b;}});
+    let t2=null;
+    edx.addEventListener('input',()=>{ clearTimeout(t2); t2=setTimeout(()=>{ e.b=edx.innerHTML; stampIt(); },600); });
+    edx.addEventListener('blur',()=>{ e.b=edx.innerHTML; });
+    edx.addEventListener('click',ev2=>{ const c=ev2.target.closest('.chk');
+      if(c){ c.textContent=c.textContent.trim()==='☐'?'☑':'☐'; e.b=edx.innerHTML; stampIt(); } });
+    edx.addEventListener('paste',ev2=>{ ev2.preventDefault();
+      document.execCommand('insertText',false,(ev2.clipboardData||window.clipboardData).getData('text/plain')); });
+    fld.querySelector('[data-del]').addEventListener('click',()=>{
+      if(!confirm('이 기록을 지웁니다. 계속할까요?')) return;
+      DOC.cal[k].splice(i,1);
+      if(!DOC.cal[k].length) delete DOC.cal[k];
+      setDirty(true); render();
+    });
+  });
+  box.querySelector('#evadd').addEventListener('click',()=>{
+    if(!DOC.cal) DOC.cal={};
+    if(!DOC.cal[k]) DOC.cal[k]=[];
+    DOC.cal[k].push({t:'', b:'', at:stamp(), by:WHO});
+    setDirty(true); render();
+    setTimeout(()=>{ const i=document.querySelector('#evs .fld:last-child input.ti'); if(i) i.focus(); },80);
+  });
+  box.querySelector('#evclose').addEventListener('click',()=>{ CAL.day=null; render(); });
 }
 
 /* ── 구글 스프레드시트 — 시트가 원본, 대시보드는 읽어서 보여 주고 밸류만 실시간으로 얹는다 */
@@ -578,7 +757,7 @@ function renderGrow(){
         ${gcell(g.yoy[0])}${gcell(g.yoy[1])}${gcell(g.yoy[2])}
         ${gcell(g.qoq[0],true)}${gcell(g.qoq[1],true)}${gcell(g.qoq[2],true)}
         <td><span class="pill" style="background:${pbg};color:var(--ink);font-weight:${/→/.test(ph)?800:600};font-family:var(--f-b)" ${/→/.test(ph)?'title="이번 분기에 국면이 바뀌었습니다"':''}>${esc(ph||'—')}</span></td>
-        <td${g.bm?` title="${esc(g.bm)}"`:''}><span class="sum" style="max-width:30em">${g.bm?esc(g.bm.slice(0,68))+(g.bm.length>68?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td>
+        <td${g.bm?` title="${esc(g.bm)}"`:''}>${g.bm?`<div style="max-width:30em;font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--ink2)">${esc(g.bm.length>170?g.bm.slice(0,169)+'…':g.bm)}</div>`:'<i style="color:var(--ink3)">—</i>'}</td>
         <td${g.why?` title="${esc(g.why)}"`:''}><span class="sum" style="max-width:34em">${g.why?esc(g.why.slice(0,76))+(g.why.length>76?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td></tr>`;
     }).join('') + '</tbody></table></div>';
   renderNote();
@@ -915,8 +1094,9 @@ async function save(){
   const btn=document.getElementById('save'); btn.disabled=true; btn.textContent='저장 중…';
   try{
     const r=await fetch('/api/ilji/save',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify(TAB==='bm' ? {pass:PASS, who:WHO, bm:DOC.bm||{}}
-                                      : {pass:PASS, q:QT, who:WHO, rows:cur()})});
+      body:JSON.stringify(TAB==='cal' ? {pass:PASS, who:WHO, cal:DOC.cal||{}}
+                      : TAB==='bm' ? {pass:PASS, who:WHO, bm:DOC.bm||{}}
+                                   : {pass:PASS, q:QT, who:WHO, rows:cur()})});
     const j=await r.json();
     if(!r.ok || j.error){
       if(r.status===403){ PASS=null; try{localStorage.removeItem('valwsPass');}catch(e){} }
@@ -925,7 +1105,7 @@ async function save(){
     try{ localStorage.setItem('valwsPass',PASS); }catch(e){}
     DOC.updated=j.updated; DIRTY=false;
     document.getElementById('status').textContent='저장됨 '+j.updated;
-    toast(`${TAB==='bm'?'BM·소견':QT} ${j.n}종목 저장되었습니다`); renderNote();
+    toast(TAB==='cal' ? `캘린더 ${j.n}일 저장되었습니다` : `${TAB==='bm'?'BM·소견':QT} ${j.n}종목 저장되었습니다`); renderNote();
   }catch(e){ toast('저장 실패 — '+e.message, 4200); }
   btn.disabled=false; btn.textContent='💾 저장';
 }
@@ -993,7 +1173,7 @@ function toXlsx(){
   initWho();
   try{ await loadUniv(); }
   catch(e){ document.getElementById('status').textContent='전 상장사 목록을 불러오지 못했습니다'; return; }
-  try{ const r=await fetch('/data/ilji.json?r='+Date.now()); if(r.ok){ const j=await r.json(); if(j && j.q){ DOC=j; if(!DOC.bm) DOC.bm={}; } } }catch(e){}
+  try{ const r=await fetch('/data/ilji.json?r='+Date.now()); if(r.ok){ const j=await r.json(); if(j && j.q){ DOC=j; if(!DOC.bm) DOC.bm={}; if(!DOC.cal) DOC.cal={}; } } }catch(e){}
   const qs=Object.keys(DOC.q||{});
   if(qs.length && !DOC.q[QT]) QT=qs.sort((a,b)=>b.localeCompare(a))[0];
   document.getElementById('status').textContent = DOC.updated ? '저장됨 '+DOC.updated : '새 일지';

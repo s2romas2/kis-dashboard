@@ -369,7 +369,10 @@ async function sheetCsv(tab) {
   if (!name) throw new Error('탭 이름이 없습니다');
   const hit = SHEET_CACHE.get(name);
   if (hit && Date.now() - hit.t < 60000) return hit.v;
-  const url = 'https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(name);
+  // headers=1 이 없으면 구글이 머리글 행 수를 제멋대로 추론한다. 글자만 든 시트에서는
+  // 여러 행을 한 머리글로 합쳐 버려서 데이터가 통째로 사라진다 (BM·소견 탭이 그랬다).
+  const url = 'https://docs.google.com/spreadsheets/d/' + id
+    + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(name);
   const r = await fetch(url, { redirect: 'follow' });
   const txt = await r.text();
   // 공유가 안 된 시트는 로그인 페이지로 돌려보낸다 — CSV 가 아니라 HTML 이 온다.

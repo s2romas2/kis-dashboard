@@ -64,6 +64,8 @@ td.n.na{color:var(--ink3)}
 .hb i{display:block;height:100%;background:var(--acc)}
 .sum{color:var(--ink3);font-size:12.5px;max-width:30em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mod{color:var(--ink3);font-size:11.5px;font-family:var(--f-m);white-space:nowrap}
+.atx{display:block;color:var(--ink3);font-size:10.5px;font-family:var(--f-m);margin-top:2px;letter-spacing:-.01em}
+.fld .atx{display:inline;margin-left:8px;font-size:11.5px}
 .panel{background:var(--surf2);border-bottom:1px solid var(--line)}
 .panel .in{padding:16px 14px 20px}
 .fld{margin-bottom:14px}
@@ -325,9 +327,9 @@ function render(){
         <td class="n ${r.per==null?'na':''}" ${r.loss?'style="background:rgba(161,19,15,.12);color:var(--dn);font-weight:700"':''}>${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
         <td class="n ${r.pbr==null?'na':''}">${r.pbr==null?'—':f1(r.pbr,2)}</td>
         <td class="n ${r.roe==null?'na':''}" ${r.roe!=null&&r.roe<0?'style="color:var(--dn)"':''}>${r.roe==null?'—':f1(r.roe,1)+'%'}</td>
-        <td>${ipill(r.interest)}</td>
-        <td><span class="pill ${t[0]}">${t[1]}</span></td>
-        <td><span class="sum">${plain?esc(plain.slice(0,52))+(plain.length>52?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'}</span></td>
+        <td${atTitle(r,'interest')}>${ipill(r.interest)}${atTag(r,'interest')}</td>
+        <td${atTitle(r,'trade')}><span class="pill ${t[0]}">${t[1]}</span>${atTag(r,'trade')}</td>
+        <td${atTitle(r,'note')}><span class="sum">${plain?esc(plain.slice(0,52))+(plain.length>52?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'}</span>${atTag(r,'note')}</td>
         <td class="mod">${last?esc(last.at.slice(5))+' '+esc(last.by):'—'}</td></tr>`
       + (OPEN===r.code ? `<tr class="panel"><td colspan="9"><div class="in" id="pan"></div></td></tr>` : '');
     }).join('') + '</tbody></table></div>';
@@ -403,7 +405,8 @@ function gsJong(rows){
   const c=colmap(rows[0]);
   const iC=c('종목코드','코드','code'), iN=c('종목명','기업명','name'),
         iI=c('관심도','interest'), iT=c('매매여부','trade'), iR=c('매매근거','근거','매매근거종합'),
-        iTh=c('테마','theme'), iS=c('거래상태','상태','status');
+        iTh=c('테마','theme'), iS=c('거래상태','상태','status'),
+        dTh=c('테마 기록일'), dI=c('관심도 기록일'), dT=c('매매여부 기록일'), dR=c('매매근거 기록일');
   return rows.slice(1).map(r=>{
     // 빈 칸을 padStart 하면 '000000' 이라는 가짜 코드가 생긴다 — 숫자가 하나라도 있을 때만 채운다
     const raw=String(r[iC]??'').trim().replace(/\D/g,'');
@@ -416,20 +419,24 @@ function gsJong(rows){
     if(!code && !name) return null;
     return {code, name:name||((UNIV[code]||{}).n)||'', interest:String(r[iI]??'').trim(),
             trade:String(r[iT]??'').trim(), note:String(r[iR]??'').trim(), theme:String(r[iTh]??'').trim(),
-            stat:String(r[iS]??'').trim()};
+            stat:String(r[iS]??'').trim(),
+            at:{theme:String(r[dTh]??'').trim(), interest:String(r[dI]??'').trim(),
+                trade:String(r[dT]??'').trim(), note:String(r[dR]??'').trim()}};
   }).filter(Boolean);
 }
 function gsBM(rows){
   if(!rows.length) return [];
   const c=colmap(rows[0]);
-  const iN=c('기업명','종목명','name'), iC=c('종목코드','코드','code'), iB=c('bm','비즈니스모델'), iV=c('소견','한줄평','view');
+  const iN=c('기업명','종목명','name'), iC=c('종목코드','코드','code'), iB=c('bm','비즈니스모델'), iV=c('소견','한줄평','view'),
+        dB=c('BM 기록일'), dV=c('한줄평 기록일','소견 기록일');
   return rows.slice(1).map(r=>{
     const name=String(r[iN]??'').trim();
     const raw=String(r[iC]??'').trim().replace(/\D/g,'');
     let code = raw ? raw.padStart(6,'0') : '';
     if(!UNIV[code]){ const hit=Object.entries(UNIV).find(([,v])=>v.n===name); if(hit) code=hit[0]; else if(!raw) code=''; }
     if(!name && !code) return null;
-    return {code, name:name||((UNIV[code]||{}).n)||'', bm:String(r[iB]??'').trim(), view:String(r[iV]??'').trim()};
+    return {code, name:name||((UNIV[code]||{}).n)||'', bm:String(r[iB]??'').trim(), view:String(r[iV]??'').trim(),
+            at:{bm:String(r[dB]??'').trim(), view:String(r[dV]??'').trim()}};
   }).filter(Boolean);
 }
 // 시트에 적힌 종목들의 밸류를 지금 시세로 채운다
@@ -475,10 +482,11 @@ function renderGS(){
         <td class="n ${r.pbr==null?'na':''}">${r.pbr==null?'—':f1(r.pbr,2)}</td>
         <td class="n ${r.roe==null?'na':''}" ${r.roe!=null&&r.roe<0?'style="color:var(--dn)"':''}>${r.roe==null?'—':f1(r.roe,1)+'%'}</td>
         <td>${r.stat?`<span class="pill p-n" style="background:#e4e4e4;color:#6e6e6e">${esc(r.stat)}</span>`:''}</td>
-        <td>${th}</td><td>${ipill(r.interest)}</td>
-        <td><span class="pill ${t[0]}">${t[1]}</span></td>
-        <td><span class="sum" style="max-width:20em">${cut(bm.bm,42)}</span></td>
-        <td><span class="sum" style="max-width:24em">${cut(r.note,52)}</span></td></tr>`;
+        <td${atTitle(r,'theme')}>${th}${atTag(r,'theme')}</td>
+        <td${atTitle(r,'interest')}>${ipill(r.interest)}${atTag(r,'interest')}</td>
+        <td${atTitle(r,'trade')}><span class="pill ${t[0]}">${t[1]}</span>${atTag(r,'trade')}</td>
+        <td${atTitle(bm,'bm')}><span class="sum" style="max-width:20em">${cut(bm.bm,42)}</span>${atTag(bm,'bm')}</td>
+        <td${atTitle(r,'note')}><span class="sum" style="max-width:24em">${cut(r.note,52)}</span>${atTag(r,'note')}</td></tr>`;
     }).join('')
     + (B.filter(x=>!J.some(j=>j.code===x.code||j.name===x.name)).map(x=>
         `<tr><td class="nm">${esc(x.name||x.code)}${x.code?`<span class="cd">${x.code}</span>`:''}</td>
@@ -504,8 +512,8 @@ function renderBM(){
       const u=UNIV[r.code]||{};
       return `<tr class="r ${OPEN===r.code?'op':''}" data-c="${r.code}">
         <td class="nm">${esc(r.name||u.n||r.code)}<span class="cd">${r.code}</span></td>
-        <td><span class="sum" style="max-width:26em">${cut(r.bm,58)}</span></td>
-        <td><span class="sum" style="max-width:34em">${cut(r.view,74)}</span></td>
+        <td${atTitle(r,'bm')}><span class="sum" style="max-width:26em">${cut(r.bm,58)}</span>${atTag(r,'bm')}</td>
+        <td${atTitle(r,'view')}><span class="sum" style="max-width:34em">${cut(r.view,74)}</span>${atTag(r,'view')}</td>
         <td class="mod">${last?esc(last.at.slice(5))+' '+esc(last.by):'—'}</td></tr>`
       + (OPEN===r.code ? `<tr class="panel"><td colspan="4"><div class="in" id="pan"></div></td></tr>` : '');
     }).join('') + '</tbody></table></div>';
@@ -516,23 +524,16 @@ function renderBM(){
   if(OPEN) renderBMPanel();
   renderNote();
 }
-function bmTouch(r, what){
-  if(!r.log) r.log=[];
-  const last=r.log[r.log.length-1];
-  if(last && last.by===WHO && last.what===what && last.at.slice(0,16)===stamp().slice(0,16)) return;
-  r.log.push({at:stamp(), by:WHO, what:what});
-  if(r.log.length>60) r.log=r.log.slice(-60);
-  setDirty(true);
-}
+function bmTouch(r, what, field, cleared){ touch(r, what, field, cleared); }
 function renderBMPanel(){
   const r=(DOC.bm||{})[OPEN]; if(!r) return;
   const u=UNIV[OPEN]||{};
   const p=document.getElementById('pan'); if(!p) return;
   p.innerHTML=`
-    <div class="fld"><label>BM <span style="font-weight:400">— 이 회사가 무엇으로 돈을 버는지 한 줄로</span></label>
+    <div class="fld"><label>BM <span style="font-weight:400">— 이 회사가 무엇으로 돈을 버는지 한 줄로</span>${atTag(r,'bm')}</label>
       <input id="bbm" value="${esc(r.bm||'')}" placeholder="예: 삼성전자 반도체를 떼어다 파는 대리점"
         style="width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:8px;padding:10px 13px;font-size:14.5px"></div>
-    <div class="fld"><label>소견 <span style="font-weight:400">— 그래서 어떻게 보는지</span></label>
+    <div class="fld"><label>소견 <span style="font-weight:400">— 그래서 어떻게 보는지</span>${atTag(r,'view')}</label>
       <div class="tb" id="tb"></div>
       <div class="ed" id="ed" contenteditable="true" style="min-height:140px" data-ph="숫자로 증명됐는지, 아직 내러티브뿐인지. 근거를 한 줄이라도 붙여 두세요."></div></div>
     <div class="rowact">
@@ -544,7 +545,7 @@ function renderBMPanel(){
     <div class="log" id="rlog"></div>`;
   const bi=p.querySelector('#bbm');
   let t1=null;
-  bi.addEventListener('input',()=>{ clearTimeout(t1); t1=setTimeout(()=>{ r.bm=bi.value; bmTouch(r,'BM 수정');
+  bi.addEventListener('input',()=>{ clearTimeout(t1); t1=setTimeout(()=>{ r.bm=bi.value; bmTouch(r,'BM 수정','bm',!bi.value.trim());
     const c=document.querySelector(`tr[data-c="${OPEN}"] td:nth-child(2) .sum`);
     if(c){ const t=bi.value.trim(); c.innerHTML = t?esc(t.slice(0,58))+(t.length>58?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'; }
     bmLog(); }, 600); });
@@ -552,13 +553,13 @@ function renderBMPanel(){
   const ed=p.querySelector('#ed'); ed.innerHTML=r.view||'';
   buildToolbar(p.querySelector('#tb'), ed, {set note(v){ r.view=v; }, get note(){ return r.view; }});
   let t2=null;
-  ed.addEventListener('input',()=>{ clearTimeout(t2); t2=setTimeout(()=>{ r.view=ed.innerHTML; bmTouch(r,'소견 수정');
+  ed.addEventListener('input',()=>{ clearTimeout(t2); t2=setTimeout(()=>{ r.view=ed.innerHTML; bmTouch(r,'소견 수정','view',!ed.innerText.trim());
     const c=document.querySelector(`tr[data-c="${OPEN}"] td:nth-child(3) .sum`);
     if(c){ const t=ed.innerText.replace(/\s+/g,' ').trim(); c.innerHTML = t?esc(t.slice(0,74))+(t.length>74?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'; }
     bmLog(); }, 600); });
   ed.addEventListener('blur',()=>{ r.view=ed.innerHTML; });
   ed.addEventListener('click',e=>{ const k=e.target.closest('.chk');
-    if(k){ k.textContent = k.textContent.trim()==='☐' ? '☑' : '☐'; r.view=ed.innerHTML; bmTouch(r,'소견 수정'); } });
+    if(k){ k.textContent = k.textContent.trim()==='☐' ? '☑' : '☐'; r.view=ed.innerHTML; bmTouch(r,'소견 수정','view'); } });
   ed.addEventListener('paste',e=>{ e.preventDefault();
     document.execCommand('insertText', false, (e.clipboardData||window.clipboardData).getData('text/plain')); });
   p.querySelector('#bdel').addEventListener('click',()=>{
@@ -575,26 +576,49 @@ function bmLog(){
 
 /* ── 상세 패널 */
 function row(c){ return cur().find(x=>x.code===c); }
-function touch(r, what){
+// 칸별로 「그 칸의 내용이 언제 적혔나」를 따로 남긴다 — 구글 시트의 ○○ 기록일과 같은 뜻.
+// field 를 주면 r.at[field] 에 그 시각이 들어가고, 비우면 날짜도 지운다.
+function touch(r, what, field, cleared){
+  if(field){
+    if(!r.at) r.at={};
+    if(cleared) delete r.at[field]; else r.at[field]={t:stamp(), by:WHO};
+  }
   if(!r.log) r.log=[];
   const last=r.log[r.log.length-1];
-  if(last && last.by===WHO && last.what===what && last.at.slice(0,16)===stamp().slice(0,16)) return;
-  r.log.push({at:stamp(), by:WHO, what:what});
-  if(r.log.length>60) r.log=r.log.slice(-60);
+  if(!(last && last.by===WHO && last.what===what && last.at.slice(0,16)===stamp().slice(0,16))){
+    r.log.push({at:stamp(), by:WHO, what:what});
+    if(r.log.length>60) r.log=r.log.slice(-60);
+  }
   setDirty(true);
+}
+// 칸 옆에 작게 붙일 「언제·누가」
+// 대시보드 자체 기록은 {t,by}, 구글 시트에서 읽은 건 그냥 문자열 — 둘 다 받는다
+function atOf(r, field){
+  const a=(r.at||{})[field];
+  if(!a) return null;
+  if(typeof a === 'string') return a.trim() ? {t:a.trim(), by:''} : null;
+  return a.t ? a : null;
+}
+function atTag(r, field){
+  const a=atOf(r, field); if(!a) return '';
+  return `<span class="atx">${esc(a.t.slice(5))}${a.by?' '+esc(a.by):''}</span>`;
+}
+function atTitle(r, field){
+  const a=atOf(r, field); if(!a) return '';
+  return ` title="${esc(a.t)}${a.by?' · '+esc(a.by):''} 에 적음"`;
 }
 function renderPanel(){
   const r=row(OPEN); if(!r) return;
   const p=document.getElementById('pan'); if(!p) return;
   p.innerHTML=`
-    <div class="fld"><label>관심도 (1~10)</label>
+    <div class="fld"><label>관심도 (1~10)${atTag(r,'interest')}</label>
       <div class="rng"><input type="range" min="1" max="10" step="1" id="ri" value="${r.interest||5}">
         <b id="rv">${r.interest||5}</b><span id="rw" style="font-size:12.5px;color:var(--ink3)"></span></div></div>
-    <div class="fld"><label>매매여부</label>
+    <div class="fld"><label>매매여부${atTag(r,'trade')}</label>
       <div class="seg" id="rt">
         ${[['O','매매함'],['△','보류'],['X','매매안함']].map(([v,t])=>`<button data-v="${v}" title="${t}" class="${r.trade===v?'on '+(v==='X'?'x':v==='△'?'t':''):''}">${v} <span style="font-weight:400;font-size:11.5px;opacity:.75">${t}</span></button>`).join('')}
         <button data-v="" class="${!r.trade?'on':''}" style="color:var(--ink3)">미정</button></div></div>
-    <div class="fld"><label>매매근거 (종합)</label>
+    <div class="fld"><label>매매근거 (종합)${atTag(r,'note')}</label>
       <div class="tb" id="tb"></div>
       <div class="ed" id="ed" contenteditable="true" data-ph="왜 이렇게 봤는지 적어 두세요. 날짜 버튼을 누르면 오늘 날짜가 들어갑니다."></div></div>
     <div class="rowact">
@@ -612,29 +636,25 @@ function renderPanel(){
            rww.textContent=b[4]; } };
   paint(ri.value);
   ri.addEventListener('input',()=>paint(ri.value));
-  ri.addEventListener('change',()=>{ r.interest=+ri.value; touch(r,'관심도 '+r.interest);
+  ri.addEventListener('change',()=>{ r.interest=+ri.value; touch(r,'관심도 '+r.interest,'interest');
     const b=document.querySelector(`tr[data-c="${r.code}"] .hb i`); if(b) b.style.width=(r.interest*10)+'%';
-    const n=document.querySelector(`tr[data-c="${r.code}"] .hb + b`); if(n) n.textContent=r.interest; renderLog(); });
+    render(); });
   // 매매여부
   p.querySelectorAll('#rt button').forEach(b=>b.addEventListener('click',()=>{
-    r.trade=b.getAttribute('data-v'); touch(r,'매매여부 '+(r.trade||'미정'));
-    p.querySelectorAll('#rt button').forEach(x=>{ x.className=''; });
-    b.className = r.trade ? 'on '+(r.trade==='X'?'x':r.trade==='△'?'t':'') : 'on';
-    const c=document.querySelector(`tr[data-c="${r.code}"] .pill`);
-    if(c){ const t=TRADE[r.trade]||TRADE['']; c.className='pill '+t[0]; c.textContent=t[1]; }
-    renderLog();
+    r.trade=b.getAttribute('data-v'); touch(r,'매매여부 '+(r.trade||'미정'),'trade',!r.trade);
+    render();   // 칸 옆 기록일까지 함께 다시 그린다
   }));
   // 에디터
   const ed=p.querySelector('#ed'); ed.innerHTML=r.note||'';
   buildToolbar(p.querySelector('#tb'), ed, r);
   let tmr=null;
-  ed.addEventListener('input',()=>{ clearTimeout(tmr); tmr=setTimeout(()=>{ r.note=ed.innerHTML; touch(r,'매매근거 수정');
+  ed.addEventListener('input',()=>{ clearTimeout(tmr); tmr=setTimeout(()=>{ r.note=ed.innerHTML; touch(r,'매매근거 수정','note',!ed.innerText.trim());
     const s=document.querySelector(`tr[data-c="${r.code}"] .sum`);
     if(s){ const t=ed.innerText.replace(/\s+/g,' ').trim(); s.innerHTML=t?esc(t.slice(0,52))+(t.length>52?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'; }
     renderLog(); }, 600); });
   ed.addEventListener('blur',()=>{ r.note=ed.innerHTML; });
   ed.addEventListener('click',e=>{ const k=e.target.closest('.chk');
-    if(k){ k.textContent = k.textContent.trim()==='☐' ? '☑' : '☐'; r.note=ed.innerHTML; touch(r,'매매근거 수정'); } });
+    if(k){ k.textContent = k.textContent.trim()==='☐' ? '☑' : '☐'; r.note=ed.innerHTML; touch(r,'매매근거 수정','note'); } });
   // 붙여넣기는 서식 없이
   ed.addEventListener('paste',e=>{ e.preventDefault();
     const t=(e.clipboardData||window.clipboardData).getData('text/plain');

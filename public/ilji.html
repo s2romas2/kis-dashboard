@@ -278,6 +278,15 @@ function renderTabs(){
 
 /* ── 표 */
 const TRADE={'O':['p-o','O'],'X':['p-x','X'],'△':['p-t','△'],'':['p-n','—']};
+// 관심도 색 — 구글 시트 조건부 서식과 같은 구간을 쓴다
+const IBAND=[[1,3,'#d9d9d9','#6e6e6e','별로'],[4,5,'#ededed','#7a7a7a','애매함'],
+             [6,7,'#d8f0dc','#1f6b37','나쁘지 않지만 지켜봐야'],[8,9,'#8fd6a3','#0b4a22','매매할 의향 있음'],
+             [10,10,'#ffe24d','#c00000','매우 좋음 · 비중 높게']];
+function iband(v){ v=Number(v); for(const b of IBAND) if(v>=b[0]&&v<=b[1]) return b; return null; }
+function ipill(v){
+  const b=iband(v); if(!b) return '<span style="color:var(--ink3)">—</span>';
+  return `<span class="pill" title="${b[4]}" style="background:${b[2]};color:${b[3]};font-weight:700">${v}</span>`;
+}
 function render(){
   renderTabs();
   document.getElementById('refresh').style.display = (TAB==='bm'||TAB==='gs') ? 'none' : '';
@@ -304,8 +313,8 @@ function render(){
   const rows=cur(), tw=document.getElementById('tw');
   if(!rows.length){ tw.innerHTML='<div class="empty">아직 기록이 없습니다 — 위 검색창에서 종목을 찾아 추가해 보세요.</div>'; renderNote(); return; }
   tw.innerHTML='<div class="tw"><table><thead><tr>'
-    +'<th>종목명</th><th style="text-align:right">종가기준 주가</th><th style="text-align:right">PER</th><th style="text-align:right">PBR</th><th style="text-align:right">ROE</th>'
-    +'<th>관심도</th><th>매매여부</th><th>매매근거</th><th>최종수정</th></tr></thead><tbody>'
+    +'<th>종목명</th><th style="text-align:right">종가기준 주가</th><th style="text-align:right">TTM PER</th><th style="text-align:right">PBR</th><th style="text-align:right">ROE(%)</th>'
+    +'<th>관심도(1~10)</th><th>매매여부</th><th>매매근거</th><th>최종수정</th></tr></thead><tbody>'
     + rows.map(r=>{
       const t=TRADE[r.trade]||TRADE[''];
       const last=(r.log||[]).slice(-1)[0];
@@ -313,10 +322,10 @@ function render(){
       return `<tr class="r ${OPEN===r.code?'op':''}" data-c="${r.code}">
         <td class="nm">${esc(r.name)}<span class="cd">${r.code}</span></td>
         <td class="n">${f1(r.px,0)}</td>
-        <td class="n ${r.per==null?'na':''}">${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
+        <td class="n ${r.per==null?'na':''}" ${r.loss?'style="background:rgba(161,19,15,.12);color:var(--dn);font-weight:700"':''}>${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
         <td class="n ${r.pbr==null?'na':''}">${r.pbr==null?'—':f1(r.pbr,2)}</td>
         <td class="n ${r.roe==null?'na':''}" ${r.roe!=null&&r.roe<0?'style="color:var(--dn)"':''}>${r.roe==null?'—':f1(r.roe,1)+'%'}</td>
-        <td><span class="hb"><i style="width:${(r.interest||0)*10}%"></i></span><b style="font-family:var(--f-m);font-size:12px">${r.interest||0}</b></td>
+        <td>${ipill(r.interest)}</td>
         <td><span class="pill ${t[0]}">${t[1]}</span></td>
         <td><span class="sum">${plain?esc(plain.slice(0,52))+(plain.length>52?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'}</span></td>
         <td class="mod">${last?esc(last.at.slice(5))+' '+esc(last.by):'—'}</td></tr>`
@@ -329,18 +338,24 @@ function render(){
   if(OPEN) renderPanel();
   renderNote();
 }
+const LEGEND = '<br><b>관심도</b> ' + IBAND.map(b=>
+  `<span class="pill" style="background:${b[2]};color:${b[3]};font-weight:700">${b[0]===b[1]?b[0]:b[0]+'~'+b[1]}</span> ${b[4]}`).join(' · ')
+  + '<br><b>매매여부</b> <span class="pill p-o">O</span> 매매함 · <span class="pill p-t">△</span> 보류 · <span class="pill p-x">X</span> 매매안함'
+  + '<br><b>테마</b> A·B 비중 실어서 중장기 가치투자(내러티브와 숫자가 함께 증명) · C·D 비중 낮게 단기·스윙(내러티브는 있으나 숫자는 아직 — 근거 1개 필수)';
+
 function renderNote(){
   const n=document.getElementById('note');
   n.innerHTML=`<b>밸류 계산</b> — PER = 시가총액 ÷ 최근 4분기 순이익, PBR = 시가총액 ÷ 자본총계, ROE = 순이익 ÷ 자본총계.
   순이익이 0 이하면 PER 자리에 <b>적자</b>로 적습니다. 시세는 종목을 추가하거나 <b>밸류 갱신</b>을 누른 그 시점 값이고,
   장중에 누르면 그 시각 가격이라 종가와 다릅니다. 재무는 OpenDART 최근 분기 기준(연결 우선).
   <br><b>저장</b> — 💾 저장을 눌러야 서버에 올라갑니다. 저장하지 않고 창을 닫으면 사라집니다.
-  ${DOC.updated?'<br><b>마지막 저장</b> — '+esc(DOC.updated):''}`;
+  ${DOC.updated?'<br><b>마지막 저장</b> — '+esc(DOC.updated):''}` + LEGEND;
   if(TAB==='gs') n.innerHTML=`<b>구글 시트가 원본입니다</b> — 이 화면은 시트를 읽어 보여 줄 뿐이라 여기서 고칠 수 없습니다.
   고치는 건 구글 시트에서 하고 <b>시트 다시 읽기</b>를 누르세요(서버가 60초 캐시하므로 방금 고친 내용은 잠시 뒤에 보입니다).
   <br><b>주가·PER·PBR·ROE</b>는 시트에 적지 않아도 됩니다 — <b>밸류 채우기</b>를 누르면 지금 시세로 계산해 넣습니다.
   시트 쪽에서도 자동으로 받고 싶으면 <code>=IMPORTDATA("https://kis-dashboard.onrender.com/api/live.csv?codes="&amp;TEXTJOIN(",",1,A2:A80))</code> 를 쓰세요.
-  <br><b>탭 이름</b>은 <b>종목</b> / <b>BM·소견</b> 두 개여야 하고, 열은 머리글 이름으로 찾으므로 순서는 바꾸셔도 됩니다.`;
+  <br><b>탭 이름</b>은 <b>종목</b> / <b>BM·소견</b> 두 개여야 하고, 열은 머리글 이름으로 찾으므로 순서는 바꾸셔도 됩니다.
+  <br><b>흐린 줄</b>은 거래정지·관리종목 등 거래상태가 있는 종목이고, <b>적자</b>는 최근 4분기 순이익이 0 이하라 PER을 낼 수 없는 기업입니다.` + LEGEND;
 }
 
 /* ── 구글 스프레드시트 — 시트가 원본, 대시보드는 읽어서 보여 주고 밸류만 실시간으로 얹는다 */
@@ -388,7 +403,7 @@ function gsJong(rows){
   const c=colmap(rows[0]);
   const iC=c('종목코드','코드','code'), iN=c('종목명','기업명','name'),
         iI=c('관심도','interest'), iT=c('매매여부','trade'), iR=c('매매근거','근거','매매근거종합'),
-        iTh=c('테마','theme');
+        iTh=c('테마','theme'), iS=c('거래상태','상태','status');
   return rows.slice(1).map(r=>{
     // 빈 칸을 padStart 하면 '000000' 이라는 가짜 코드가 생긴다 — 숫자가 하나라도 있을 때만 채운다
     const raw=String(r[iC]??'').trim().replace(/\D/g,'');
@@ -400,7 +415,8 @@ function gsJong(rows){
     }
     if(!code && !name) return null;
     return {code, name:name||((UNIV[code]||{}).n)||'', interest:String(r[iI]??'').trim(),
-            trade:String(r[iT]??'').trim(), note:String(r[iR]??'').trim(), theme:String(r[iTh]??'').trim()};
+            trade:String(r[iT]??'').trim(), note:String(r[iR]??'').trim(), theme:String(r[iTh]??'').trim(),
+            stat:String(r[iS]??'').trim()};
   }).filter(Boolean);
 }
 function gsBM(rows){
@@ -444,26 +460,29 @@ function renderGS(){
   const BM={}; B.forEach(x=>{ if(x.code) BM[x.code]=x; else if(x.name) BM['n:'+x.name]=x; });
   if(!J.length && !B.length){ tw.innerHTML='<div class="empty">시트는 읽었는데 내용이 비어 있습니다.</div>'; renderNote(); return; }
   tw.innerHTML='<div class="tw"><table><thead><tr>'
-    +'<th>종목명</th><th style="text-align:right">주가</th><th style="text-align:right">PER</th><th style="text-align:right">PBR</th><th style="text-align:right">ROE</th>'
-    +'<th>테마</th><th>관심도</th><th>매매</th><th>BM</th><th>매매근거</th></tr></thead><tbody>'
+    +'<th>종목명</th><th style="text-align:right">주가</th><th style="text-align:right">TTM PER</th><th style="text-align:right">PBR</th><th style="text-align:right">ROE(%)</th>'
+    +'<th>거래상태</th><th>테마</th><th>관심도(1~10)</th><th>매매</th><th>BM</th><th>매매근거</th></tr></thead><tbody>'
     + J.map(r=>{
       const t=TRADE[r.trade]||TRADE[''];
       const bm=BM[r.code]||BM['n:'+r.name]||{};
       const cut=(x,n)=>{ x=String(x||'').replace(/\s+/g,' ').trim(); return x?esc(x.slice(0,n))+(x.length>n?'…':''):'<i style="color:var(--ink3)">—</i>'; };
       const th=r.theme?`<span class="pill ${/^[AB]/i.test(r.theme)?'p-o':'p-t'}">${esc(r.theme)}</span>`:'';
-      return `<tr><td class="nm">${esc(r.name||r.code)}${r.code?`<span class="cd">${r.code}</span>`:''}</td>
+      // 거래정지·관리종목 등 상태가 있으면 줄 전체를 흐리게 — 시트의 회색 음영과 같은 뜻
+      const off = r.stat ? ' style="opacity:.52"' : '';
+      return `<tr${off}><td class="nm">${esc(r.name||r.code)}${r.code?`<span class="cd">${r.code}</span>`:''}</td>
         <td class="n">${r.px==null?'<span style="color:var(--ink3)">—</span>':f1(r.px,0)}</td>
-        <td class="n ${r.per==null?'na':''}">${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
+        <td class="n ${r.per==null?'na':''}" ${r.loss?'style="background:rgba(161,19,15,.12);color:var(--dn);font-weight:700"':''}>${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
         <td class="n ${r.pbr==null?'na':''}">${r.pbr==null?'—':f1(r.pbr,2)}</td>
         <td class="n ${r.roe==null?'na':''}" ${r.roe!=null&&r.roe<0?'style="color:var(--dn)"':''}>${r.roe==null?'—':f1(r.roe,1)+'%'}</td>
-        <td>${th}</td><td style="font-family:var(--f-m);font-size:12.5px">${esc(r.interest||'')}</td>
+        <td>${r.stat?`<span class="pill p-n" style="background:#e4e4e4;color:#6e6e6e">${esc(r.stat)}</span>`:''}</td>
+        <td>${th}</td><td>${ipill(r.interest)}</td>
         <td><span class="pill ${t[0]}">${t[1]}</span></td>
         <td><span class="sum" style="max-width:20em">${cut(bm.bm,42)}</span></td>
         <td><span class="sum" style="max-width:24em">${cut(r.note,52)}</span></td></tr>`;
     }).join('')
     + (B.filter(x=>!J.some(j=>j.code===x.code||j.name===x.name)).map(x=>
         `<tr><td class="nm">${esc(x.name||x.code)}${x.code?`<span class="cd">${x.code}</span>`:''}</td>
-         <td class="n" colspan="7" style="text-align:left;color:var(--ink3);font-family:var(--f-b)">BM·소견 시트에만 있는 기업</td>
+         <td class="n" colspan="8" style="text-align:left;color:var(--ink3);font-family:var(--f-b)">BM·소견 시트에만 있는 기업</td>
          <td><span class="sum" style="max-width:20em">${esc(String(x.bm||'').slice(0,42))}</span></td>
          <td><span class="sum" style="max-width:24em">${esc(String(x.view||'').slice(0,52))}</span></td></tr>`).join(''))
     + '</tbody></table></div>';
@@ -569,10 +588,11 @@ function renderPanel(){
   const p=document.getElementById('pan'); if(!p) return;
   p.innerHTML=`
     <div class="fld"><label>관심도 (1~10)</label>
-      <div class="rng"><input type="range" min="1" max="10" step="1" id="ri" value="${r.interest||5}"><b id="rv">${r.interest||5}</b></div></div>
-    <div class="fld"><label>매매여부 <span style="font-weight:400">— △는 보류</span></label>
+      <div class="rng"><input type="range" min="1" max="10" step="1" id="ri" value="${r.interest||5}">
+        <b id="rv">${r.interest||5}</b><span id="rw" style="font-size:12.5px;color:var(--ink3)"></span></div></div>
+    <div class="fld"><label>매매여부</label>
       <div class="seg" id="rt">
-        ${['O','△','X'].map(v=>`<button data-v="${v}" class="${r.trade===v?'on '+(v==='X'?'x':v==='△'?'t':''):''}">${v}</button>`).join('')}
+        ${[['O','매매함'],['△','보류'],['X','매매안함']].map(([v,t])=>`<button data-v="${v}" title="${t}" class="${r.trade===v?'on '+(v==='X'?'x':v==='△'?'t':''):''}">${v} <span style="font-weight:400;font-size:11.5px;opacity:.75">${t}</span></button>`).join('')}
         <button data-v="" class="${!r.trade?'on':''}" style="color:var(--ink3)">미정</button></div></div>
     <div class="fld"><label>매매근거 (종합)</label>
       <div class="tb" id="tb"></div>
@@ -586,8 +606,12 @@ function renderPanel(){
     <div class="log" id="rlog"></div>`;
 
   // 관심도
-  const ri=p.querySelector('#ri'), rvv=p.querySelector('#rv');
-  ri.addEventListener('input',()=>{ rvv.textContent=ri.value; });
+  const ri=p.querySelector('#ri'), rvv=p.querySelector('#rv'), rww=p.querySelector('#rw');
+  const paint=v=>{ const b=iband(v); rvv.textContent=v;
+    if(b){ rvv.style.cssText='font-family:var(--f-m);font-size:16px;min-width:2.2em;background:'+b[2]+';color:'+b[3]+';border-radius:6px;text-align:center;font-weight:700';
+           rww.textContent=b[4]; } };
+  paint(ri.value);
+  ri.addEventListener('input',()=>paint(ri.value));
   ri.addEventListener('change',()=>{ r.interest=+ri.value; touch(r,'관심도 '+r.interest);
     const b=document.querySelector(`tr[data-c="${r.code}"] .hb i`); if(b) b.style.width=(r.interest*10)+'%';
     const n=document.querySelector(`tr[data-c="${r.code}"] .hb + b`); if(n) n.textContent=r.interest; renderLog(); });
@@ -595,7 +619,7 @@ function renderPanel(){
   p.querySelectorAll('#rt button').forEach(b=>b.addEventListener('click',()=>{
     r.trade=b.getAttribute('data-v'); touch(r,'매매여부 '+(r.trade||'미정'));
     p.querySelectorAll('#rt button').forEach(x=>{ x.className=''; });
-    b.className='on '+(r.trade==='X'?'x':r.trade==='△'?'t':'');
+    b.className = r.trade ? 'on '+(r.trade==='X'?'x':r.trade==='△'?'t':'') : 'on';
     const c=document.querySelector(`tr[data-c="${r.code}"] .pill`);
     if(c){ const t=TRADE[r.trade]||TRADE['']; c.className='pill '+t[0]; c.textContent=t[1]; }
     renderLog();

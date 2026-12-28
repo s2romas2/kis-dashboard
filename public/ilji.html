@@ -118,6 +118,7 @@ td.n.na{color:var(--ink3)}
     <div class="who" id="who"></div>
     <button class="btn pri" id="save">💾 저장</button>
     <button class="btn" id="xls">⬇️ 엑셀</button>
+    <button class="btn" id="tsv" title="지금 보고 있는 표를 복사합니다 — 구글 시트에서 붙여넣기(Ctrl+V) 하면 칸에 맞춰 들어갑니다">📋 시트로 복사</button>
     <button class="btn dim" id="refresh" title="표의 모든 종목을 오늘 종가로 다시 계산합니다">🔄 밸류 갱신</button>
     <span id="status" style="font-size:12px;color:var(--ink3)">불러오는 중…</span>
   </div>
@@ -689,6 +690,47 @@ async function refreshAll(){
   toast(`${ok}/${rows.length}종목 갱신됨`);
 }
 
+/* ── 시트로 복사 — 표를 탭 구분 텍스트로 클립보드에 넣는다.
+   구글 시트는 붙여넣을 때 탭을 열 구분으로 읽으므로 그대로 칸에 들어간다.
+   줄바꿈이 든 매매근거는 큰따옴표로 감싸야 한 칸에 들어간다. */
+function tsvCell(v){
+  let t = String(v==null?'':v);
+  if(/<[a-z]/i.test(t)) t = t.replace(/<(p|div|li|h3|blockquote|hr)[^>]*>/gi,'\n')
+    .replace(/<\/(p|div|li|h3|blockquote)>/gi,'\n').replace(/<br\s*\/?>/gi,'\n')
+    .replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  t = t.replace(/\n{3,}/g,'\n\n').trim();
+  return /[\t\n"]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t;
+}
+const tsv = aoa => aoa.map(r=>r.map(tsvCell).join('\t')).join('\n');
+async function copyTsv(){
+  let aoa=[], what='';
+  if(TAB==='bm'){
+    what='BM·소견';
+    aoa=[['기업명','종목코드','BM','한줄평']];
+    bmRows().forEach(r=>aoa.push([r.name||(UNIV[r.code]||{}).n||'', r.code, r.bm, r.view]));
+  } else if(TAB==='gs'){
+    what='구글시트 표';
+    aoa=[['종목코드','종목명','주가','PER','PBR','ROE','테마','관심도','매매여부','매매근거']];
+    (GS.jong||[]).forEach(r=>aoa.push([r.code,r.name,r.px??'',r.per==null?(r.loss?'적자':''):r.per,
+      r.pbr??'',r.roe??'',r.theme,r.interest,r.trade,r.note]));
+  } else {
+    what=QT;
+    aoa=[['종목코드','종목명','주가','PER','PBR','ROE','관심도','매매여부','매매근거','스냅샷']];
+    cur().forEach(r=>aoa.push([r.code,r.name,r.px,r.per==null?(r.loss?'적자':''):r.per,
+      r.pbr,r.roe,r.interest,r.trade,r.note,r.snapAt||'']));
+  }
+  if(aoa.length<2){ toast('복사할 내용이 없습니다'); return; }
+  const text=tsv(aoa);
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){                                   // 권한이 막히면 임시 textarea 로 떨어뜨린다
+    const ta=document.createElement('textarea'); ta.value=text;
+    ta.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand('copy'); }catch(e2){}
+    document.body.removeChild(ta);
+  }
+  toast(`${what} ${aoa.length-1}줄 복사됨 — 구글 시트에서 Ctrl+V`, 4000);
+}
+
 /* ── 저장 */
 async function save(){
   if(!PASS){ try{ PASS=localStorage.getItem('valwsPass'); }catch(e){} }
@@ -797,6 +839,7 @@ function toXlsx(){
   document.getElementById('addbtn').addEventListener('click',()=>{ const l=search(q.value); if(l.length) pick(l[0]); else q.focus(); });
   document.getElementById('save').addEventListener('click',save);
   document.getElementById('xls').addEventListener('click',toXlsx);
+  document.getElementById('tsv').addEventListener('click',copyTsv);
   document.getElementById('refresh').addEventListener('click',refreshAll);
   document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='s'){ e.preventDefault(); save(); } });
 })();

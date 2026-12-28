@@ -381,20 +381,56 @@ function growPct(a, back) {
   if (base <= 0 && cur > 0) return '흑자전환';
   return cur <= base ? '적자지속' : '적자축소';
 }
+// 국면 이름. 0국면은 「매출은 주는데 영업이익은 느는」 경우라 1~4 어디에도 안 들어간다 —
+// 숫자를 붙이지 않고 뜻으로 적는다. 국면이 막 바뀐 분기(streak 1)는 4→1국면 처럼 전환을 적는다.
+function phName(p) { return p === 0 ? '비용절감형' : (p + '국면'); }
+function phaseLabel(h) {
+  if (h.ph == null) return '';
+  const cur = phName(h.ph);
+  if (h.streak === 1 && h.prev != null && h.prev !== h.ph) return phName(h.prev).replace('국면', '') + '→' + cur;
+  return cur + (h.streak > 1 ? ' ' + h.streak + '개분기 유지중' : '');
+}
+
+// 숫자만 보고 읽어낸 증감요인. 공시를 찾아본 게 아니라 여섯 숫자의 관계를 말로 옮긴 것이다.
+function whyLabel(h) {
+  const n = x => (typeof x === 'number' && isFinite(x)) ? x : null;
+  const ry = n(growPct(h.rev, 4)), oy = n(growPct(h.op, 4)), ny = n(growPct(h.ni, 4));
+  const rq = n(growPct(h.rev, 1)), oq = n(growPct(h.op, 1)), nq = n(growPct(h.ni, 1));
+  const t = [];
+  if (growPct(h.op, 4) === '흑자전환') t.push('영업이익 흑자전환');
+  if (growPct(h.ni, 4) === '흑자전환') t.push('순이익 흑자전환');
+  if (growPct(h.op, 4) === '적자전환') t.push('영업이익 적자전환');
+  if (growPct(h.ni, 4) === '적자전환') t.push('순이익 적자전환');
+  if (ry != null && oy != null) {
+    if (ry > 0 && oy > ry) t.push('매출보다 영업이익이 더 늘어 마진 개선');
+    else if (ry > 0 && oy > 0 && oy < ry) t.push('매출은 느는데 영업이익 증가가 더뎌 마진 희석');
+    else if (ry > 0 && oy < 0) t.push('매출은 느는데 영업이익은 줄어 — 겉은 성장 속은 축소');
+    else if (ry < 0 && oy > 0) t.push('매출은 주는데 영업이익은 늘어 — 비용절감 효과');
+  }
+  if (oy != null && ny != null && Math.abs(ny - oy) >= 40)
+    t.push(ny < oy ? '순이익이 영업이익보다 크게 못 미침 — 영업외·일회성 확인 필요'
+                   : '순이익이 영업이익보다 크게 앞섬 — 영업외 이익 확인 필요');
+  const up = [['매출', rq], ['영업이익', oq], ['순이익', nq]].filter(x => x[1] != null && x[1] >= 20).map(x => x[0]);
+  if (up.length) t.push('직전 분기 대비 ' + up.join('·') + ' 20%↑ 급증');
+  const dn = [['매출', rq], ['영업이익', oq], ['순이익', nq]].filter(x => x[1] != null && x[1] <= -20).map(x => x[0]);
+  if (dn.length) t.push('직전 분기 대비 ' + dn.join('·') + ' 20%↓ 급감');
+  return t.join(' · ');
+}
+
 async function growthCsv() {
   const [fin, heg] = await Promise.all([readData('/data/finall.json'), readData('/data/hege.json')]);
   const H = {};
   for (const r of (heg && heg.rows) || []) H[r.c] = r;
   const out = [csvLine(['종목코드', '종목명', '시장', '섹터', '주가',
-    '매출', '영업이익', '순이익', '매출', '영업이익', '순이익', '국면'])];
+    '매출', '영업이익', '순이익', '매출', '영업이익', '순이익', '국면', '실적 증감요인(숫자 해석)'])];
   for (const [c, v] of Object.entries((fin && fin.rows) || {})) {
     if (v.mkt !== 'KOSPI' && v.mkt !== 'KOSDAQ') continue;
     const h = H[c] || {};
-    const ph = h.ph == null ? '' : (h.ph + '국면' + (h.streak > 0 ? ' ' + h.streak + '개분기 유지중' : ''));
     out.push(csvLine([c, v.n, v.mkt === 'KOSPI' ? '코스피' : '코스닥', v.sec || '',
       h.px == null ? '' : h.px,
       growPct(h.rev, 4), growPct(h.op, 4), growPct(h.ni, 4),
-      growPct(h.rev, 1), growPct(h.op, 1), growPct(h.ni, 1), ph]));
+      growPct(h.rev, 1), growPct(h.op, 1), growPct(h.ni, 1),
+      phaseLabel(h), h.ph == null ? '' : whyLabel(h)]));
   }
   return out.join('\n');
 }

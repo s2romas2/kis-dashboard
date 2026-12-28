@@ -385,8 +385,8 @@ function colmap(head){
   head.forEach((h,i)=>{ const k=String(h).replace(/\s|\(.*?\)/g,'').toLowerCase(); if(!(k in m)) m[k]=i; });
   return (...names)=>{ for(const n of names){ const k=n.replace(/\s|\(.*?\)/g,'').toLowerCase(); if(k in m) return m[k]; } return -1; };
 }
-async function gsFetch(tab){
-  const r=await fetch('/api/sheet?tab='+encodeURIComponent(tab)+'&r='+Date.now());
+async function gsFetch(tab, headers){
+  const r=await fetch('/api/sheet?tab='+encodeURIComponent(tab)+(headers?'&h='+headers:'')+'&r='+Date.now());
   const t=await r.text();
   if(!r.ok || t.startsWith('ERROR:')) throw new Error(t.replace(/^ERROR:\s*/,'') || ('HTTP '+r.status));
   return csvParse(t);
@@ -398,7 +398,7 @@ async function gsLoad(){
     const [a,b,c]=await Promise.all([
       gsFetch('종목').catch(e=>({__e:e.message})),
       gsFetch('BM·소견').catch(e=>({__e:e.message})),
-      gsFetch('기업별 성장률').catch(e=>({__e:e.message}))]);
+      gsFetch('기업별 성장률', 2).catch(e=>({__e:e.message}))]);
     if(a&&a.__e&&b&&b.__e) throw new Error(a.__e);
     GS.jong = (a&&a.__e)?null:gsJong(a);
     GS.bm   = (b&&b.__e)?null:gsBM(b);
@@ -412,12 +412,12 @@ async function gsLoad(){
 // headers=1 로 받으면 1행이 머리글로 빠지므로, 남은 첫 줄이 실제 열 이름이 된다.
 function gsGrow(rows){
   if(!rows || rows.length<2) return {};
-  const head=rows[0].some(x=>/종목코드|종목명/.test(String(x))) ? rows[0] : rows[1];
-  const body=rows.slice(rows[0]===head ? 1 : 2);
+  // headers=2 로 받으므로 0행이 「YoY (%) 매출」처럼 합쳐진 머리글, 1행부터 데이터다
+  const head=rows[0], body=rows.slice(1);
   const c=colmap(head);
   const iC=c('종목코드','코드'), iN=c('종목명','기업명'), iP=c('국면'), iW=c('실적 증감요인','증감요인');
-  // 매출·영업이익·순이익이 YoY 3칸 + QoQ 3칸으로 같은 이름이 두 번 나온다 — 나오는 순서로 잡는다
-  const pos=[]; head.forEach((h,i)=>{ if(/^(매출|영업이익|순이익)$/.test(String(h).trim())) pos.push(i); });
+  // 매출·영업이익·순이익이 YoY 3칸 + QoQ 3칸으로 두 번 나온다 — 나오는 순서로 잡는다
+  const pos=[]; head.forEach((h,i)=>{ if(/(매출|영업이익|순이익)/.test(String(h))) pos.push(i); });
   const out={};
   body.forEach(r=>{
     const raw=String(r[iC]??'').replace(/\D/g,'');

@@ -157,7 +157,7 @@ function curQ(){ const d=new Date(Date.now()+9*36e5); return String(d.getUTCFull
 
 let UNIV={}, DOC={q:{},bm:{}}, QT=curQ(), WHO='세호', OPEN=null, DIRTY=false, PASS=null;
 let TAB='q';   // 'q' = 분기 기록, 'bm' = BM·소견, 'gs' = 구글시트
-let GS={on:false, jong:null, bm:null, err:null, at:null};
+let GS={on:false, jong:null, bm:null, gr:null, err:null, at:null, view:'val'};
 
 function toast(m,ms){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on');
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'), ms||2400); }
@@ -299,12 +299,16 @@ function render(){
     if(!gb){ gb=document.createElement('div'); gb.id='gsbar'; gb.className='add';
       document.querySelector('.add').insertAdjacentElement('afterend', gb); }
     gb.style.display=''; gb.innerHTML=
-      `<button class="btn pri" id="gsre">🔄 시트 다시 읽기</button>`
-     +`<button class="btn" id="gsval">🔄 밸류 채우기</button>`
+      `<div class="who" id="gsv">`
+       +`<button class="${GS.view==='val'?'on':''}" data-v="val">밸류·기록</button>`
+       +`<button class="${GS.view==='gr'?'on':''}" data-v="gr">성장률·국면</button></div>`
+     +`<button class="btn pri" id="gsre">🔄 시트 다시 읽기</button>`
+     +(GS.view==='val'?`<button class="btn" id="gsval">🔄 밸류 채우기</button>`:'')
      +`<button class="btn" id="gsxls">⬇️ 엑셀</button>`
      +`<span style="font-size:12px;color:var(--ink3)">${GS.at?'시트 읽음 '+esc(GS.at)+' · 시트가 원본입니다 — 고치는 건 구글 시트에서':'시트에서 읽어 옵니다'}</span>`;
+    gb.querySelectorAll('#gsv button').forEach(b=>b.addEventListener('click',()=>{ GS.view=b.getAttribute('data-v'); render(); }));
     gb.querySelector('#gsre').addEventListener('click',gsLoad);
-    gb.querySelector('#gsval').addEventListener('click',gsVal);
+    const vb=gb.querySelector('#gsval'); if(vb) vb.addEventListener('click',gsVal);
     gb.querySelector('#gsxls').addEventListener('click',gsXlsx);
   } else if(gb) gb.style.display='none';
   document.getElementById('q').placeholder = TAB==='bm'
@@ -391,14 +395,41 @@ async function gsLoad(){
   GS.err=null;
   const st=document.getElementById('status'); st.textContent='구글 시트 읽는 중…';
   try{
-    const [a,b]=await Promise.all([gsFetch('종목').catch(e=>({__e:e.message})), gsFetch('BM·소견').catch(e=>({__e:e.message}))]);
+    const [a,b,c]=await Promise.all([
+      gsFetch('종목').catch(e=>({__e:e.message})),
+      gsFetch('BM·소견').catch(e=>({__e:e.message})),
+      gsFetch('기업별 성장률').catch(e=>({__e:e.message}))]);
     if(a&&a.__e&&b&&b.__e) throw new Error(a.__e);
     GS.jong = (a&&a.__e)?null:gsJong(a);
     GS.bm   = (b&&b.__e)?null:gsBM(b);
+    GS.gr   = (c&&c.__e)?null:gsGrow(c);
     GS.on=true; GS.at=stamp();
     st.textContent='시트 읽음 '+GS.at;
   }catch(e){ GS.err=e.message; GS.on=true; st.textContent='시트를 읽지 못했습니다'; }
   render();
+}
+// 「기업별 성장률」은 1행이 YoY/QoQ 묶음 머리글, 2행이 실제 열 이름이다.
+// headers=1 로 받으면 1행이 머리글로 빠지므로, 남은 첫 줄이 실제 열 이름이 된다.
+function gsGrow(rows){
+  if(!rows || rows.length<2) return {};
+  const head=rows[0].some(x=>/종목코드|종목명/.test(String(x))) ? rows[0] : rows[1];
+  const body=rows.slice(rows[0]===head ? 1 : 2);
+  const c=colmap(head);
+  const iC=c('종목코드','코드'), iN=c('종목명','기업명'), iP=c('국면'), iW=c('실적 증감요인','증감요인');
+  // 매출·영업이익·순이익이 YoY 3칸 + QoQ 3칸으로 같은 이름이 두 번 나온다 — 나오는 순서로 잡는다
+  const pos=[]; head.forEach((h,i)=>{ if(/^(매출|영업이익|순이익)$/.test(String(h).trim())) pos.push(i); });
+  const out={};
+  body.forEach(r=>{
+    const raw=String(r[iC]??'').replace(/\D/g,'');
+    let code = raw ? raw.padStart(6,'0') : '';
+    const name=String(r[iN]??'').trim();
+    if(!UNIV[code]){ const hit=Object.entries(UNIV).find(([,v])=>v.n===name); if(hit) code=hit[0]; else if(!raw) code=''; }
+    if(!code) return;
+    const v=i=> (i>=0 && r[i]!=null && String(r[i]).trim()!=='') ? String(r[i]).trim() : null;
+    out[code]={ yoy:[v(pos[0]),v(pos[1]),v(pos[2])], qoq:[v(pos[3]),v(pos[4]),v(pos[5])],
+                ph:String(r[iP]??'').trim(), why:String(r[iW]??'').trim() };
+  });
+  return out;
 }
 function gsJong(rows){
   if(!rows.length) return [];
@@ -452,6 +483,57 @@ async function gsVal(){
   if(btn){ btn.disabled=false; btn.textContent='🔄 밸류 채우기'; }
   render();
 }
+// 성장률 숫자 칸 — + 옅은 초록 / − 옅은 붉은 / QoQ +20%↑ 는 초록 배경에 붉은 글씨
+function gcell(v, isQoQ){
+  if(v==null || v==='') return '<td class="n na">—</td>';
+  const n=Number(String(v).replace(/,/g,''));
+  if(!isFinite(n)){                                   // 흑자전환·적자전환 같은 말
+    const good=/흑자전환|적자축소/.test(v);
+    return `<td class="n" style="background:${good?'rgba(31,107,55,.14)':'rgba(161,19,15,.12)'};color:${good?'var(--up)':'var(--dn)'};font-weight:600;font-size:12px">${esc(v)}</td>`;
+  }
+  let bg='', fg='', bold='';
+  if(isQoQ && n>=20){ bg='#8fd6a3'; fg='#c00000'; bold='font-weight:800'; }
+  else if(n>0){ bg='rgba(31,107,55,.14)'; fg='var(--up)'; }
+  else if(n<0){ bg='rgba(161,19,15,.12)'; fg='var(--dn)'; }
+  return `<td class="n" style="background:${bg};color:${fg};${bold}">${n>0?'+':''}${f1(n,1)}</td>`;
+}
+const PHBG={'1':'rgba(240,180,41,.18)','2':'rgba(31,107,55,.16)','3':'rgba(217,119,60,.16)','4':'rgba(130,130,130,.14)'};
+function renderGrow(){
+  const tw=document.getElementById('tw');
+  const G=GS.gr||{};
+  const codes=Object.keys(G);
+  if(!codes.length){ tw.innerHTML='<div class="empty">「기업별 성장률」 탭을 읽지 못했습니다 — 탭 이름을 확인해 주세요.</div>'; renderNote(); return; }
+  const J=GS.jong||[];
+  const mine=new Set(J.map(r=>r.code));
+  // 시트 「종목」에 적어 둔 종목을 앞으로, 그 다음은 국면 좋은 순
+  const ord=codes.sort((a,b)=>{
+    const ma=mine.has(a)?0:1, mb=mine.has(b)?0:1;
+    if(ma!==mb) return ma-mb;
+    return (UNIV[a]?.n||'').localeCompare(UNIV[b]?.n||'');
+  });
+  tw.innerHTML='<div class="tw"><table><thead>'
+    +'<tr><th rowspan="2">종목명</th><th rowspan="2" style="text-align:right">주가</th>'
+    +'<th colspan="3" style="text-align:center;background:rgba(47,85,151,.12)">YoY (%)</th>'
+    +'<th colspan="3" style="text-align:center;background:rgba(112,48,160,.12)">QoQ (%)</th>'
+    +'<th rowspan="2">국면</th><th rowspan="2">실적 증감요인</th></tr>'
+    +'<tr><th style="text-align:right">매출</th><th style="text-align:right">영업이익</th><th style="text-align:right">순이익</th>'
+    +'<th style="text-align:right">매출</th><th style="text-align:right">영업이익</th><th style="text-align:right">순이익</th></tr></thead><tbody>'
+    + ord.map(c=>{
+      const g=G[c], u=UNIV[c]||{}, j=J.find(x=>x.code===c);
+      const px=j&&j.px!=null?f1(j.px,0):'—';
+      const ph=g.ph||'';
+      const pbg=PHBG[ph.charAt(0)]||'';
+      return `<tr${mine.has(c)?'':' style="opacity:.62"'}>
+        <td class="nm">${esc(u.n||c)}<span class="cd">${c}</span></td>
+        <td class="n">${px}</td>
+        ${gcell(g.yoy[0])}${gcell(g.yoy[1])}${gcell(g.yoy[2])}
+        ${gcell(g.qoq[0],true)}${gcell(g.qoq[1],true)}${gcell(g.qoq[2],true)}
+        <td><span class="pill" style="background:${pbg};color:var(--ink);font-weight:600;font-family:var(--f-b)">${esc(ph||'—')}</span></td>
+        <td><span class="sum" style="max-width:26em">${g.why?esc(g.why.slice(0,58))+(g.why.length>58?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td></tr>`;
+    }).join('') + '</tbody></table></div>';
+  renderNote();
+}
+
 function renderGS(){
   const tw=document.getElementById('tw');
   if(GS.err){
@@ -463,6 +545,7 @@ function renderGS(){
       <br>③ 탭 이름이 <b>종목</b> 과 <b>BM·소견</b> 인지</div></div>`;
     renderNote(); return;
   }
+  if(GS.view==='gr'){ renderGrow(); return; }
   const J=GS.jong||[], B=GS.bm||[];
   const BM={}; B.forEach(x=>{ if(x.code) BM[x.code]=x; else if(x.name) BM['n:'+x.name]=x; });
   if(!J.length && !B.length){ tw.innerHTML='<div class="empty">시트는 읽었는데 내용이 비어 있습니다.</div>'; renderNote(); return; }

@@ -100,6 +100,19 @@ td.n.na{color:var(--ink3)}
 .log b{color:var(--ink2);font-weight:600}
 .rowact{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px;align-items:center}
 .note{font-size:12px;color:var(--ink3);line-height:1.65;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+details.src{margin:18px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--surf);overflow:hidden}
+details.src>summary{cursor:pointer;padding:11px 15px;font-family:var(--f-d);font-weight:600;font-size:13px;
+ color:var(--ink);background:var(--surf2);list-style:none;user-select:none}
+details.src>summary::-webkit-details-marker{display:none}
+details.src>summary:before{content:'▸ ';color:var(--ink3)}
+details.src[open]>summary:before{content:'▾ '}
+details.src .in{padding:4px 15px 15px}
+details.src table{font-size:12.5px;min-width:0}
+details.src th{background:none;border-bottom:1px solid var(--line);font-size:11.5px;padding:8px 10px 6px}
+details.src td{padding:9px 10px;vertical-align:top;line-height:1.6}
+details.src td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+details.src code{font-family:var(--f-m);font-size:11.5px;background:var(--surf2);padding:1px 6px;border-radius:5px;color:var(--acc)}
+details.src .ft{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.7}
 .empty{padding:46px 20px;text-align:center;color:var(--ink3);font-size:14px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);
  padding:11px 20px;border-radius:9px;font-size:13.5px;font-weight:600;z-index:200;box-shadow:0 8px 26px rgba(0,0,0,.26);display:none}
@@ -136,6 +149,31 @@ td.n.na{color:var(--ink3)}
       <span style="font-size:12px;color:var(--ink3)" id="univ"></span>
     </div>
     <div id="tw"></div>
+    <details class="src"><summary>📑 이 숫자들은 어디서 오나</summary><div class="in">
+      <table><thead><tr><th style="width:230px">숫자</th><th>출처</th></tr></thead><tbody>
+      <tr><td>주가 · 시가총액 · 거래상태</td>
+          <td><b>한국투자증권(KIS) 오픈API</b> — <code>inquire-price</code>.
+              거래정지·관리종목은 <code>iscd_stat_cls_code</code></td></tr>
+      <tr><td>매출 · 영업이익 · 순이익 · 자본총계</td>
+          <td><b>금융감독원 OpenDART</b> — 분기보고서 원문 (연결 우선, 없으면 별도)</td></tr>
+      <tr><td>상장사 목록 · 섹터</td>
+          <td>DART 기업코드 + 대시보드 자체 GICS 분류 (코스피·코스닥만, 코넥스 제외)</td></tr>
+      <tr><td>TTM PER · PBR · ROE</td>
+          <td>위 둘을 조합해 <b>직접 계산</b> — PER = 시가총액 ÷ 최근 4분기 순이익 ·
+              PBR = 시가총액 ÷ 자본총계 · ROE = 순이익 ÷ 자본총계 × 100</td></tr>
+      <tr><td>YoY · QoQ 성장률</td>
+          <td>OpenDART 분기 시계열에서 계산 — YoY는 1년 전 같은 분기, QoQ는 직전 분기 대비</td></tr>
+      <tr><td>국면 (1~4)</td>
+          <td>매출·영업이익·순이익 YoY 조합으로 분류. 동부 스몰캡 『투자의 定石』 4국면 기준</td></tr>
+      </tbody></table>
+      <div class="ft">
+        <b>받아온 완성품이 아니라 원천 데이터로 직접 계산합니다.</b> 그래서 증권사 화면의 PER과 숫자가 다를 수 있습니다 —
+        보통 기준 분기나 연결/별도 선택이 달라서입니다.<br>
+        <b>순이익이 0 이하면</b> PER 자리에 <b>적자</b>로 적습니다. 성장률도 분모가 0 이하면 퍼센트가 거짓말이 되므로
+        <b>흑자전환 · 적자전환 · 적자지속 · 적자축소</b>로 적습니다.<br>
+        <b>실적 증감요인</b>은 숫자 여섯 개의 관계를 읽은 자동 해석이지, 공시를 찾아본 결과가 아닙니다.
+      </div>
+    </div></details>
     <div class="note" id="note"></div>
   </section>
 </div>
@@ -415,7 +453,7 @@ function gsGrow(rows){
   // headers=2 로 받으므로 0행이 「YoY (%) 매출」처럼 합쳐진 머리글, 1행부터 데이터다
   const head=rows[0], body=rows.slice(1);
   const c=colmap(head);
-  const iC=c('종목코드','코드'), iN=c('종목명','기업명'), iP=c('국면'), iW=c('실적 증감요인','증감요인');
+  const iC=c('종목코드','코드'), iN=c('종목명','기업명'), iP=c('국면'), iW=c('실적 증감요인','증감요인'), iB=c('bm');
   // 매출·영업이익·순이익이 YoY 3칸 + QoQ 3칸으로 두 번 나온다 — 나오는 순서로 잡는다
   const pos=[]; head.forEach((h,i)=>{ if(/(매출|영업이익|순이익)/.test(String(h))) pos.push(i); });
   const out={};
@@ -427,7 +465,7 @@ function gsGrow(rows){
     if(!code) return;
     const v=i=> (i>=0 && r[i]!=null && String(r[i]).trim()!=='') ? String(r[i]).trim() : null;
     out[code]={ yoy:[v(pos[0]),v(pos[1]),v(pos[2])], qoq:[v(pos[3]),v(pos[4]),v(pos[5])],
-                ph:String(r[iP]??'').trim(), why:String(r[iW]??'').trim() };
+                ph:String(r[iP]??'').trim(), bm:String(r[iB]??'').trim(), why:String(r[iW]??'').trim() };
   });
   return out;
 }
@@ -497,7 +535,18 @@ function gcell(v, isQoQ){
   else if(n<0){ bg='rgba(161,19,15,.12)'; fg='var(--dn)'; }
   return `<td class="n" style="background:${bg};color:${fg};${bold}">${n>0?'+':''}${f1(n,1)}</td>`;
 }
-const PHBG={'1':'rgba(240,180,41,.18)','2':'rgba(31,107,55,.16)','3':'rgba(217,119,60,.16)','4':'rgba(130,130,130,.14)'};
+// 국면 색 — 「2→3국면」처럼 전환이면 도착한 국면 색을 쓴다. 비용절감형은 1~4 밖이라 별색.
+// 「도착한」 국면으로 색을 정한다 — 1·2국면이면 옅은 초록, 3·4국면은 주황·회색.
+// 그래서 2→3국면처럼 내려간 경우는 초록이 되지 않는다.
+const PHBG={'1':'rgba(31,107,55,.16)','2':'rgba(31,107,55,.16)','3':'rgba(217,119,60,.16)','4':'rgba(130,130,130,.14)'};
+function phBg(ph){
+  if(!ph) return '';
+  if(/비용절감형\s*$/.test(ph)) return 'rgba(100,41,196,.12)';
+  const m=ph.match(/(\d)국면/g);
+  if(!m) return '';
+  const last=m[m.length-1].charAt(0);     // 전환이면 뒤쪽(도착지)
+  return PHBG[last]||'';
+}
 function renderGrow(){
   const tw=document.getElementById('tw');
   const G=GS.gr||{};
@@ -522,14 +571,15 @@ function renderGrow(){
       const g=G[c], u=UNIV[c]||{}, j=J.find(x=>x.code===c);
       const px=j&&j.px!=null?f1(j.px,0):'—';
       const ph=g.ph||'';
-      const pbg=PHBG[ph.charAt(0)]||'';
+      const pbg=phBg(ph);
       return `<tr${mine.has(c)?'':' style="opacity:.62"'}>
         <td class="nm">${esc(u.n||c)}<span class="cd">${c}</span></td>
         <td class="n">${px}</td>
         ${gcell(g.yoy[0])}${gcell(g.yoy[1])}${gcell(g.yoy[2])}
         ${gcell(g.qoq[0],true)}${gcell(g.qoq[1],true)}${gcell(g.qoq[2],true)}
-        <td><span class="pill" style="background:${pbg};color:var(--ink);font-weight:600;font-family:var(--f-b)">${esc(ph||'—')}</span></td>
-        <td><span class="sum" style="max-width:26em">${g.why?esc(g.why.slice(0,58))+(g.why.length>58?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td></tr>`;
+        <td><span class="pill" style="background:${pbg};color:var(--ink);font-weight:${/→/.test(ph)?800:600};font-family:var(--f-b)" ${/→/.test(ph)?'title="이번 분기에 국면이 바뀌었습니다"':''}>${esc(ph||'—')}</span></td>
+        <td${g.bm?` title="${esc(g.bm)}"`:''}><span class="sum" style="max-width:30em">${g.bm?esc(g.bm.slice(0,68))+(g.bm.length>68?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td>
+        <td${g.why?` title="${esc(g.why)}"`:''}><span class="sum" style="max-width:34em">${g.why?esc(g.why.slice(0,76))+(g.why.length>76?'…':''):'<i style="color:var(--ink3)">—</i>'}</span></td></tr>`;
     }).join('') + '</tbody></table></div>';
   renderNote();
 }

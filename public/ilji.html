@@ -152,7 +152,9 @@ const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const stamp=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace('T',' ');
 function curQ(){ const d=new Date(Date.now()+9*36e5); return String(d.getUTCFullYear()%100).padStart(2,'0')+'.'+(Math.floor(d.getUTCMonth()/3)+1)+'Q'; }
 
-let UNIV={}, DOC={q:{}}, QT=curQ(), WHO='세호', OPEN=null, DIRTY=false, PASS=null;
+let UNIV={}, DOC={q:{},bm:{}}, QT=curQ(), WHO='세호', OPEN=null, DIRTY=false, PASS=null;
+let TAB='q';   // 'q' = 분기 기록, 'bm' = BM·소견, 'gs' = 구글시트
+let GS={on:false, jong:null, bm:null, err:null, at:null};
 
 function toast(m,ms){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on');
   clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'), ms||2400); }
@@ -229,6 +231,12 @@ function valOf(code, px, cap){
 }
 async function pick(r){
   closeAC(); document.getElementById('q').value='';
+  if(TAB==='bm'){
+    if(!DOC.bm) DOC.bm={};
+    if(DOC.bm[r.code]){ OPEN=r.code; render(); toast(r.n+' — 이미 있습니다'); return; }
+    DOC.bm[r.code]={name:r.n, bm:'', view:'', log:[{at:stamp(), by:WHO, what:'추가'}]};
+    setDirty(true); OPEN=r.code; render(); toast(r.n+' 추가됨'); return;
+  }
   const rows=cur();
   if(rows.some(x=>x.code===r.code)){ toast(r.n+' — 이미 이 분기에 있습니다'); return; }
   toast(r.n+' 시세 가져오는 중…', 8000);
@@ -249,9 +257,15 @@ function quarters(){ const s=new Set(Object.keys(DOC.q||{})); s.add(QT); s.add(c
   return [...s].sort((a,b)=>b.localeCompare(a)); }
 function renderTabs(){
   const el=document.getElementById('tabs');
-  el.innerHTML=quarters().map(q=>`<button class="${q===QT?'on':''}" data-q="${q}">${q}<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${(DOC.q[q]||[]).length}</span></button>`).join('')
-    + `<button data-new="1" style="background:none;border:none;color:var(--ink3);font-weight:600" title="분기 추가">＋</button>`;
-  el.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{ QT=b.getAttribute('data-q'); OPEN=null; render(); }));
+  el.innerHTML=quarters().map(q=>`<button class="${TAB==='q'&&q===QT?'on':''}" data-q="${q}">${q}<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${(DOC.q[q]||[]).length}</span></button>`).join('')
+    + `<button data-new="1" style="background:none;border:none;color:var(--ink3);font-weight:600" title="분기 추가">＋</button>`
+    + `<button class="${TAB==='bm'?'on':''}" data-bm="1" style="margin-left:14px">🏭 BM·소견<span style="font-weight:400;font-size:11.5px;color:var(--ink3);margin-left:6px">${Object.keys(DOC.bm||{}).length}</span></button>`
+    + `<button class="${TAB==='gs'?'on':''}" data-gs="1" style="margin-left:6px">📗 구글시트</button>`;
+  el.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{ TAB='q'; QT=b.getAttribute('data-q'); OPEN=null; render(); }));
+  const bb=el.querySelector('button[data-bm]');
+  if(bb) bb.addEventListener('click',()=>{ TAB='bm'; OPEN=null; render(); });
+  const gb=el.querySelector('button[data-gs]');
+  if(gb) gb.addEventListener('click',()=>{ TAB='gs'; OPEN=null; if(!GS.on) gsLoad(); else render(); });
   const nb=el.querySelector('button[data-new]');
   if(nb) nb.addEventListener('click',()=>{
     const v=prompt('추가할 분기 (예: 27.1Q)', curQ());
@@ -265,6 +279,27 @@ function renderTabs(){
 const TRADE={'O':['p-o','O'],'X':['p-x','X'],'△':['p-t','△'],'':['p-n','—']};
 function render(){
   renderTabs();
+  document.getElementById('refresh').style.display = (TAB==='bm'||TAB==='gs') ? 'none' : '';
+  document.getElementById('save').style.display = TAB==='gs' ? 'none' : '';
+  document.querySelector('.add').style.display = TAB==='gs' ? 'none' : '';
+  let gb=document.getElementById('gsbar');
+  if(TAB==='gs'){
+    if(!gb){ gb=document.createElement('div'); gb.id='gsbar'; gb.className='add';
+      document.querySelector('.add').insertAdjacentElement('afterend', gb); }
+    gb.style.display=''; gb.innerHTML=
+      `<button class="btn pri" id="gsre">🔄 시트 다시 읽기</button>`
+     +`<button class="btn" id="gsval">🔄 밸류 채우기</button>`
+     +`<button class="btn" id="gsxls">⬇️ 엑셀</button>`
+     +`<span style="font-size:12px;color:var(--ink3)">${GS.at?'시트 읽음 '+esc(GS.at)+' · 시트가 원본입니다 — 고치는 건 구글 시트에서':'시트에서 읽어 옵니다'}</span>`;
+    gb.querySelector('#gsre').addEventListener('click',gsLoad);
+    gb.querySelector('#gsval').addEventListener('click',gsVal);
+    gb.querySelector('#gsxls').addEventListener('click',gsXlsx);
+  } else if(gb) gb.style.display='none';
+  document.getElementById('q').placeholder = TAB==='bm'
+    ? '종목명 또는 코드로 검색 — BM·소견을 적을 기업을 고르세요'
+    : '종목명 또는 코드로 검색 (예: 삼성전자, 005930)';
+  if(TAB==='gs'){ renderGS(); return; }
+  if(TAB==='bm'){ renderBM(); return; }
   const rows=cur(), tw=document.getElementById('tw');
   if(!rows.length){ tw.innerHTML='<div class="empty">아직 기록이 없습니다 — 위 검색창에서 종목을 찾아 추가해 보세요.</div>'; renderNote(); return; }
   tw.innerHTML='<div class="tw"><table><thead><tr>'
@@ -300,6 +335,222 @@ function renderNote(){
   장중에 누르면 그 시각 가격이라 종가와 다릅니다. 재무는 OpenDART 최근 분기 기준(연결 우선).
   <br><b>저장</b> — 💾 저장을 눌러야 서버에 올라갑니다. 저장하지 않고 창을 닫으면 사라집니다.
   ${DOC.updated?'<br><b>마지막 저장</b> — '+esc(DOC.updated):''}`;
+  if(TAB==='gs') n.innerHTML=`<b>구글 시트가 원본입니다</b> — 이 화면은 시트를 읽어 보여 줄 뿐이라 여기서 고칠 수 없습니다.
+  고치는 건 구글 시트에서 하고 <b>시트 다시 읽기</b>를 누르세요(서버가 60초 캐시하므로 방금 고친 내용은 잠시 뒤에 보입니다).
+  <br><b>주가·PER·PBR·ROE</b>는 시트에 적지 않아도 됩니다 — <b>밸류 채우기</b>를 누르면 지금 시세로 계산해 넣습니다.
+  시트 쪽에서도 자동으로 받고 싶으면 <code>=IMPORTDATA("https://kis-dashboard.onrender.com/api/live.csv?codes="&amp;TEXTJOIN(",",1,A2:A80))</code> 를 쓰세요.
+  <br><b>탭 이름</b>은 <b>종목</b> / <b>BM·소견</b> 두 개여야 하고, 열은 머리글 이름으로 찾으므로 순서는 바꾸셔도 됩니다.`;
+}
+
+/* ── 구글 스프레드시트 — 시트가 원본, 대시보드는 읽어서 보여 주고 밸류만 실시간으로 얹는다 */
+function csvParse(t){
+  const rows=[]; let f='', row=[], q=false;
+  t=String(t||'').replace(/^\uFEFF/,'');
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'){ row.push(f); f=''; rows.push(row); row=[]; }
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(x=>String(x).trim()!==''));
+}
+// 머리글 이름으로 열을 찾는다 — 사용자가 열 순서를 바꿔도 깨지지 않게.
+function colmap(head){
+  const m={};
+  head.forEach((h,i)=>{ const k=String(h).replace(/\s|\(.*?\)/g,'').toLowerCase(); if(!(k in m)) m[k]=i; });
+  return (...names)=>{ for(const n of names){ const k=n.replace(/\s|\(.*?\)/g,'').toLowerCase(); if(k in m) return m[k]; } return -1; };
+}
+async function gsFetch(tab){
+  const r=await fetch('/api/sheet?tab='+encodeURIComponent(tab)+'&r='+Date.now());
+  const t=await r.text();
+  if(!r.ok || t.startsWith('ERROR:')) throw new Error(t.replace(/^ERROR:\s*/,'') || ('HTTP '+r.status));
+  return csvParse(t);
+}
+async function gsLoad(){
+  GS.err=null;
+  const st=document.getElementById('status'); st.textContent='구글 시트 읽는 중…';
+  try{
+    const [a,b]=await Promise.all([gsFetch('종목').catch(e=>({__e:e.message})), gsFetch('BM·소견').catch(e=>({__e:e.message}))]);
+    if(a&&a.__e&&b&&b.__e) throw new Error(a.__e);
+    GS.jong = (a&&a.__e)?null:gsJong(a);
+    GS.bm   = (b&&b.__e)?null:gsBM(b);
+    GS.on=true; GS.at=stamp();
+    st.textContent='시트 읽음 '+GS.at;
+  }catch(e){ GS.err=e.message; GS.on=true; st.textContent='시트를 읽지 못했습니다'; }
+  render();
+}
+function gsJong(rows){
+  if(!rows.length) return [];
+  const c=colmap(rows[0]);
+  const iC=c('종목코드','코드','code'), iN=c('종목명','기업명','name'),
+        iI=c('관심도','interest'), iT=c('매매여부','trade'), iR=c('매매근거','근거','매매근거종합'),
+        iTh=c('테마','theme');
+  return rows.slice(1).map(r=>{
+    // 빈 칸을 padStart 하면 '000000' 이라는 가짜 코드가 생긴다 — 숫자가 하나라도 있을 때만 채운다
+    const raw=String(r[iC]??'').trim().replace(/\D/g,'');
+    let code = raw ? raw.padStart(6,'0') : '';
+    let name=String(r[iN]??'').trim();
+    if(!UNIV[code]){                                  // 코드가 없거나 모르는 코드면 종목명으로 찾는다
+      const hit=Object.entries(UNIV).find(([,v])=>v.n===name);
+      if(hit) code=hit[0]; else if(!raw) code='';
+    }
+    if(!code && !name) return null;
+    return {code, name:name||((UNIV[code]||{}).n)||'', interest:String(r[iI]??'').trim(),
+            trade:String(r[iT]??'').trim(), note:String(r[iR]??'').trim(), theme:String(r[iTh]??'').trim()};
+  }).filter(Boolean);
+}
+function gsBM(rows){
+  if(!rows.length) return [];
+  const c=colmap(rows[0]);
+  const iN=c('기업명','종목명','name'), iC=c('종목코드','코드','code'), iB=c('bm','비즈니스모델'), iV=c('소견','한줄평','view');
+  return rows.slice(1).map(r=>{
+    const name=String(r[iN]??'').trim();
+    const raw=String(r[iC]??'').trim().replace(/\D/g,'');
+    let code = raw ? raw.padStart(6,'0') : '';
+    if(!UNIV[code]){ const hit=Object.entries(UNIV).find(([,v])=>v.n===name); if(hit) code=hit[0]; else if(!raw) code=''; }
+    if(!name && !code) return null;
+    return {code, name:name||((UNIV[code]||{}).n)||'', bm:String(r[iB]??'').trim(), view:String(r[iV]??'').trim()};
+  }).filter(Boolean);
+}
+// 시트에 적힌 종목들의 밸류를 지금 시세로 채운다
+async function gsVal(){
+  const rows=(GS.jong||[]).filter(r=>/^\d{6}$/.test(r.code));
+  if(!rows.length) return;
+  const btn=document.getElementById('gsval'); if(btn){ btn.disabled=true; }
+  for(let i=0;i<rows.length;i++){
+    if(btn) btn.textContent=`🔄 ${i+1}/${rows.length}`;
+    const qv=await quote(rows[i].code);
+    if(qv) Object.assign(rows[i], valOf(rows[i].code, qv.px, qv.cap), {at:today()});
+  }
+  if(btn){ btn.disabled=false; btn.textContent='🔄 밸류 채우기'; }
+  render();
+}
+function renderGS(){
+  const tw=document.getElementById('tw');
+  if(GS.err){
+    tw.innerHTML=`<div class="empty" style="text-align:left;max-width:52em;margin:0 auto">
+      <b style="color:var(--dn)">구글 시트를 읽지 못했습니다</b><br><span style="font-family:var(--f-m);font-size:12.5px">${esc(GS.err)}</span>
+      <div style="margin-top:16px;font-size:13.5px;line-height:1.9;color:var(--ink2)">확인할 것 —
+      <br>① Render 환경변수 <b>SHEET_ID</b> 에 시트 ID가 들어 있는지 (주소의 <code>/d/</code> 와 <code>/edit</code> 사이)
+      <br>② 시트 공유가 <b>"링크가 있는 모든 사용자 · 뷰어"</b> 인지
+      <br>③ 탭 이름이 <b>종목</b> 과 <b>BM·소견</b> 인지</div></div>`;
+    renderNote(); return;
+  }
+  const J=GS.jong||[], B=GS.bm||[];
+  const BM={}; B.forEach(x=>{ if(x.code) BM[x.code]=x; else if(x.name) BM['n:'+x.name]=x; });
+  if(!J.length && !B.length){ tw.innerHTML='<div class="empty">시트는 읽었는데 내용이 비어 있습니다.</div>'; renderNote(); return; }
+  tw.innerHTML='<div class="tw"><table><thead><tr>'
+    +'<th>종목명</th><th style="text-align:right">주가</th><th style="text-align:right">PER</th><th style="text-align:right">PBR</th><th style="text-align:right">ROE</th>'
+    +'<th>테마</th><th>관심도</th><th>매매</th><th>BM</th><th>매매근거</th></tr></thead><tbody>'
+    + J.map(r=>{
+      const t=TRADE[r.trade]||TRADE[''];
+      const bm=BM[r.code]||BM['n:'+r.name]||{};
+      const cut=(x,n)=>{ x=String(x||'').replace(/\s+/g,' ').trim(); return x?esc(x.slice(0,n))+(x.length>n?'…':''):'<i style="color:var(--ink3)">—</i>'; };
+      const th=r.theme?`<span class="pill ${/^[AB]/i.test(r.theme)?'p-o':'p-t'}">${esc(r.theme)}</span>`:'';
+      return `<tr><td class="nm">${esc(r.name||r.code)}${r.code?`<span class="cd">${r.code}</span>`:''}</td>
+        <td class="n">${r.px==null?'<span style="color:var(--ink3)">—</span>':f1(r.px,0)}</td>
+        <td class="n ${r.per==null?'na':''}">${r.per==null?(r.loss?'적자':'—'):f1(r.per,2)}</td>
+        <td class="n ${r.pbr==null?'na':''}">${r.pbr==null?'—':f1(r.pbr,2)}</td>
+        <td class="n ${r.roe==null?'na':''}" ${r.roe!=null&&r.roe<0?'style="color:var(--dn)"':''}>${r.roe==null?'—':f1(r.roe,1)+'%'}</td>
+        <td>${th}</td><td style="font-family:var(--f-m);font-size:12.5px">${esc(r.interest||'')}</td>
+        <td><span class="pill ${t[0]}">${t[1]}</span></td>
+        <td><span class="sum" style="max-width:20em">${cut(bm.bm,42)}</span></td>
+        <td><span class="sum" style="max-width:24em">${cut(r.note,52)}</span></td></tr>`;
+    }).join('')
+    + (B.filter(x=>!J.some(j=>j.code===x.code||j.name===x.name)).map(x=>
+        `<tr><td class="nm">${esc(x.name||x.code)}${x.code?`<span class="cd">${x.code}</span>`:''}</td>
+         <td class="n" colspan="7" style="text-align:left;color:var(--ink3);font-family:var(--f-b)">BM·소견 시트에만 있는 기업</td>
+         <td><span class="sum" style="max-width:20em">${esc(String(x.bm||'').slice(0,42))}</span></td>
+         <td><span class="sum" style="max-width:24em">${esc(String(x.view||'').slice(0,52))}</span></td></tr>`).join(''))
+    + '</tbody></table></div>';
+  renderNote();
+}
+
+/* ── BM·소견 시트 — 분기와 무관한 기업별 기록 */
+function bmRows(){ return Object.entries(DOC.bm||{}).map(([c,v])=>({code:c,...v}))
+  .sort((a,b)=>(a.name||'').localeCompare(b.name||'')); }
+function renderBM(){
+  const rows=bmRows(), tw=document.getElementById('tw');
+  if(!rows.length){ tw.innerHTML='<div class="empty">아직 적어 둔 기업이 없습니다 — 위 검색창에서 기업을 찾아 추가해 보세요.<br><span style="font-size:12.5px">BM은 그 회사가 무엇으로 돈을 버는지 한 줄로, 소견은 그래서 어떻게 보는지를 적는 칸입니다.</span></div>'; renderNote(); return; }
+  tw.innerHTML='<div class="tw"><table><thead><tr>'
+    +'<th style="width:150px">기업명</th><th style="width:34%">BM</th><th>소견</th><th style="width:118px">최종수정</th></tr></thead><tbody>'
+    + rows.map(r=>{
+      const last=(r.log||[]).slice(-1)[0];
+      const pl=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+      const cut=(t,n)=>{ t=pl(t); return t?esc(t.slice(0,n))+(t.length>n?'…':'') : '<i style="color:var(--ink3)">비어 있음</i>'; };
+      const u=UNIV[r.code]||{};
+      return `<tr class="r ${OPEN===r.code?'op':''}" data-c="${r.code}">
+        <td class="nm">${esc(r.name||u.n||r.code)}<span class="cd">${r.code}</span></td>
+        <td><span class="sum" style="max-width:26em">${cut(r.bm,58)}</span></td>
+        <td><span class="sum" style="max-width:34em">${cut(r.view,74)}</span></td>
+        <td class="mod">${last?esc(last.at.slice(5))+' '+esc(last.by):'—'}</td></tr>`
+      + (OPEN===r.code ? `<tr class="panel"><td colspan="4"><div class="in" id="pan"></div></td></tr>` : '');
+    }).join('') + '</tbody></table></div>';
+  tw.querySelectorAll('tr.r').forEach(tr=>tr.addEventListener('click',e=>{
+    if(e.target.closest('.panel')) return;
+    const c=tr.getAttribute('data-c'); OPEN = OPEN===c ? null : c; render();
+  }));
+  if(OPEN) renderBMPanel();
+  renderNote();
+}
+function bmTouch(r, what){
+  if(!r.log) r.log=[];
+  const last=r.log[r.log.length-1];
+  if(last && last.by===WHO && last.what===what && last.at.slice(0,16)===stamp().slice(0,16)) return;
+  r.log.push({at:stamp(), by:WHO, what:what});
+  if(r.log.length>60) r.log=r.log.slice(-60);
+  setDirty(true);
+}
+function renderBMPanel(){
+  const r=(DOC.bm||{})[OPEN]; if(!r) return;
+  const u=UNIV[OPEN]||{};
+  const p=document.getElementById('pan'); if(!p) return;
+  p.innerHTML=`
+    <div class="fld"><label>BM <span style="font-weight:400">— 이 회사가 무엇으로 돈을 버는지 한 줄로</span></label>
+      <input id="bbm" value="${esc(r.bm||'')}" placeholder="예: 삼성전자 반도체를 떼어다 파는 대리점"
+        style="width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:8px;padding:10px 13px;font-size:14.5px"></div>
+    <div class="fld"><label>소견 <span style="font-weight:400">— 그래서 어떻게 보는지</span></label>
+      <div class="tb" id="tb"></div>
+      <div class="ed" id="ed" contenteditable="true" style="min-height:140px" data-ph="숫자로 증명됐는지, 아직 내러티브뿐인지. 근거를 한 줄이라도 붙여 두세요."></div></div>
+    <div class="rowact">
+      <a class="btn" href="https://finance.naver.com/item/main.naver?code=${OPEN}" target="_blank" style="text-decoration:none">네이버</a>
+      <a class="btn" href="https://comp.fnguide.com/SVO2/ASP/SVD_Main.asp?pGB=1&gicode=A${OPEN}" target="_blank" style="text-decoration:none">FnGuide</a>
+      <span style="font-size:12px;color:var(--ink3)">${esc(u.mkt==='KOSPI'?'코스피':u.mkt==='KOSDAQ'?'코스닥':'')} ${esc(u.sec||'')}</span>
+      <button class="btn dim" id="bdel" style="margin-left:auto;color:var(--dn)">이 기업 삭제</button>
+    </div>
+    <div class="log" id="rlog"></div>`;
+  const bi=p.querySelector('#bbm');
+  let t1=null;
+  bi.addEventListener('input',()=>{ clearTimeout(t1); t1=setTimeout(()=>{ r.bm=bi.value; bmTouch(r,'BM 수정');
+    const c=document.querySelector(`tr[data-c="${OPEN}"] td:nth-child(2) .sum`);
+    if(c){ const t=bi.value.trim(); c.innerHTML = t?esc(t.slice(0,58))+(t.length>58?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'; }
+    bmLog(); }, 600); });
+  bi.addEventListener('blur',()=>{ r.bm=bi.value; });
+  const ed=p.querySelector('#ed'); ed.innerHTML=r.view||'';
+  buildToolbar(p.querySelector('#tb'), ed, {set note(v){ r.view=v; }, get note(){ return r.view; }});
+  let t2=null;
+  ed.addEventListener('input',()=>{ clearTimeout(t2); t2=setTimeout(()=>{ r.view=ed.innerHTML; bmTouch(r,'소견 수정');
+    const c=document.querySelector(`tr[data-c="${OPEN}"] td:nth-child(3) .sum`);
+    if(c){ const t=ed.innerText.replace(/\s+/g,' ').trim(); c.innerHTML = t?esc(t.slice(0,74))+(t.length>74?'…':''):'<i style="color:var(--ink3)">비어 있음</i>'; }
+    bmLog(); }, 600); });
+  ed.addEventListener('blur',()=>{ r.view=ed.innerHTML; });
+  ed.addEventListener('click',e=>{ const k=e.target.closest('.chk');
+    if(k){ k.textContent = k.textContent.trim()==='☐' ? '☑' : '☐'; r.view=ed.innerHTML; bmTouch(r,'소견 수정'); } });
+  ed.addEventListener('paste',e=>{ e.preventDefault();
+    document.execCommand('insertText', false, (e.clipboardData||window.clipboardData).getData('text/plain')); });
+  p.querySelector('#bdel').addEventListener('click',()=>{
+    if(!confirm((r.name||OPEN)+' 의 BM·소견을 지웁니다. 계속할까요?')) return;
+    delete DOC.bm[OPEN]; OPEN=null; setDirty(true); render(); toast('삭제됨');
+  });
+  bmLog();
+}
+function bmLog(){
+  const r=(DOC.bm||{})[OPEN], el=document.getElementById('rlog'); if(!r||!el) return;
+  const L=(r.log||[]).slice(-8).reverse();
+  el.innerHTML = L.length ? '<b>수정 이력</b> '+L.map(x=>`${esc(x.at)} ${esc(x.by)} — ${esc(x.what)}`).join(' · ') : '';
 }
 
 /* ── 상세 패널 */
@@ -445,7 +696,8 @@ async function save(){
   const btn=document.getElementById('save'); btn.disabled=true; btn.textContent='저장 중…';
   try{
     const r=await fetch('/api/ilji/save',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({pass:PASS, q:QT, who:WHO, rows:cur()})});
+      body:JSON.stringify(TAB==='bm' ? {pass:PASS, who:WHO, bm:DOC.bm||{}}
+                                      : {pass:PASS, q:QT, who:WHO, rows:cur()})});
     const j=await r.json();
     if(!r.ok || j.error){
       if(r.status===403){ PASS=null; try{localStorage.removeItem('valwsPass');}catch(e){} }
@@ -454,16 +706,39 @@ async function save(){
     try{ localStorage.setItem('valwsPass',PASS); }catch(e){}
     DOC.updated=j.updated; DIRTY=false;
     document.getElementById('status').textContent='저장됨 '+j.updated;
-    toast(`${QT} ${j.n}종목 저장되었습니다`); renderNote();
+    toast(`${TAB==='bm'?'BM·소견':QT} ${j.n}종목 저장되었습니다`); renderNote();
   }catch(e){ toast('저장 실패 — '+e.message, 4200); }
   btn.disabled=false; btn.textContent='💾 저장';
+}
+
+function gsXlsx(){
+  const J=GS.jong||[], B=GS.bm||[];
+  if(!J.length && !B.length){ toast('내려받을 내용이 없습니다'); return; }
+  const wb=XLSX.utils.book_new();
+  if(J.length){
+    const aoa=[['종목코드','종목명','주가','PER','PBR','ROE','테마','관심도','매매여부','매매근거']];
+    J.forEach(r=>aoa.push([r.code,r.name,r.px??'',r.per==null?(r.loss?'적자':''):r.per,r.pbr??'',r.roe??'',r.theme,r.interest,r.trade,r.note]));
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=[{wch:9},{wch:14},{wch:11},{wch:8},{wch:7},{wch:7},{wch:8},{wch:8},{wch:9},{wch:62}];
+    XLSX.utils.book_append_sheet(wb, ws, '종목');
+  }
+  if(B.length){
+    const aoa=[['기업명','종목코드','BM','소견']];
+    B.forEach(r=>aoa.push([r.name,r.code,r.bm,r.view]));
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=[{wch:16},{wch:9},{wch:52},{wch:74}];
+    XLSX.utils.book_append_sheet(wb, ws, 'BM·소견');
+  }
+  XLSX.writeFile(wb, '투자일지_시트_'+today()+'.xlsx');
+  toast('엑셀 내려받는 중…');
 }
 
 /* ── 엑셀 */
 function toXlsx(){
   const wb=XLSX.utils.book_new();
   const qs=quarters().filter(q=>(DOC.q[q]||[]).length);
-  if(!qs.length){ toast('내려받을 기록이 없습니다'); return; }
+  const bms=bmRows();
+  if(!qs.length && !bms.length){ toast('내려받을 기록이 없습니다'); return; }
   qs.forEach(q=>{
     const aoa=[['종목명','코드','시장','종가기준 주가','per','pbr','roe','관심도(1~10)','매매여부(세모는 보류)','매매근거(종합)','스냅샷 날짜','최종수정','수정자']];
     (DOC.q[q]||[]).forEach(r=>{
@@ -479,6 +754,17 @@ function toXlsx(){
     ws['!cols']=[{wch:14},{wch:8},{wch:7},{wch:13},{wch:8},{wch:7},{wch:7},{wch:13},{wch:20},{wch:62},{wch:12},{wch:17},{wch:8}];
     XLSX.utils.book_append_sheet(wb, ws, q);
   });
+  if(bms.length){
+    const pl=t=>String(t||'').replace(/<(p|div|li|h3|blockquote|hr)[^>]*>/gi,'\n').replace(/<\/(p|div|li|h3|blockquote)>/gi,'\n')
+      .replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+      .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\n{3,}/g,'\n\n').trim();
+    const aoa=[['기업명','코드','BM','소견','최종수정','수정자']];
+    bms.forEach(r=>{ const last=(r.log||[]).slice(-1)[0]||{};
+      aoa.push([r.name||(UNIV[r.code]||{}).n||'', r.code, pl(r.bm), pl(r.view), last.at||'', last.by||'']); });
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=[{wch:16},{wch:8},{wch:52},{wch:74},{wch:17},{wch:8}];
+    XLSX.utils.book_append_sheet(wb, ws, 'BM·소견');
+  }
   XLSX.writeFile(wb, '투자일지_'+today()+'.xlsx');
   toast('엑셀 내려받는 중…');
 }
@@ -488,7 +774,7 @@ function toXlsx(){
   initWho();
   try{ await loadUniv(); }
   catch(e){ document.getElementById('status').textContent='전 상장사 목록을 불러오지 못했습니다'; return; }
-  try{ const r=await fetch('/data/ilji.json?r='+Date.now()); if(r.ok){ const j=await r.json(); if(j && j.q) DOC=j; } }catch(e){}
+  try{ const r=await fetch('/data/ilji.json?r='+Date.now()); if(r.ok){ const j=await r.json(); if(j && j.q){ DOC=j; if(!DOC.bm) DOC.bm={}; } } }catch(e){}
   const qs=Object.keys(DOC.q||{});
   if(qs.length && !DOC.q[QT]) QT=qs.sort((a,b)=>b.localeCompare(a))[0];
   document.getElementById('status').textContent = DOC.updated ? '저장됨 '+DOC.updated : '새 일지';

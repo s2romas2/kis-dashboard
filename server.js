@@ -176,6 +176,8 @@ async function fetchQuoteOnce(code) {
     changePct: Number(o.prdy_ctrt),
     volume: Number(o.acml_vol),
     mktcapEok: Number(o.hts_avls),
+    stat: o.iscd_stat_cls_code || '',   // 00 그외 · 51 관리 · 52 투자위험 · 53 투자경고 · 54 투자주의 · 58 거래정지 · 59 단기과열
+    halt: o.temp_stop_yn || '',         // 임시정지 여부 Y/N
     rsi: await rsiFor(code, price)
   };
 }
@@ -338,10 +340,18 @@ async function univCsv() {
   return out.join('\n');
 }
 
+// KIS 종목상태 코드를 사람이 읽는 말로. 빈 값이면 정상 거래 중으로 본다.
+const STAT = { '51': '관리종목', '52': '투자위험', '53': '투자경고', '54': '투자주의', '58': '거래정지', '59': '단기과열' };
+function statLabel(q) {
+  if (!q || q.error) return '';
+  if (q.halt === 'Y') return '거래정지';
+  return STAT[String(q.stat || '').padStart(2, '0')] || '';
+}
+
 // 지정한 종목만 지금 시세로. 시트의 관심 종목 줄에 =IMPORTDATA(".../api/live.csv?codes="&...) 로 쓴다.
 async function liveCsv(codesRaw) {
   const codes = String(codesRaw || '').split(',').map(x => x.trim()).filter(x => /^\d{6}$/.test(x)).slice(0, 120);
-  const out = [csvLine(['종목코드', '종목명', '주가', 'PER', 'PBR', 'ROE', '시가총액(억)', '재무기준', '조회시각'])];
+  const out = [csvLine(['종목코드', '종목명', '주가', 'TTM PER', 'PBR', 'ROE(%)', '시가총액(억)', '재무기준', '거래상태', '조회시각'])];
   if (!codes.length) return out.join('\n');
   const fin = await readData('/data/finall.json');
   const F = (fin && fin.rows) || {};
@@ -354,7 +364,8 @@ async function liveCsv(codesRaw) {
     const pbr = (cap && f.eq) ? +(cap / f.eq).toFixed(2) : '';
     const roe = (f.ni != null && f.eq) ? +(f.ni / f.eq * 100).toFixed(1) : '';
     out.push(csvLine([c, f.n || '', q && q.price != null ? q.price : '',
-      (f.ni != null && f.ni <= 0) ? '적자' : per, pbr, roe, cap == null ? '' : cap, f.q || '', now]));
+      (f.ni != null && f.ni <= 0) ? '적자' : per, pbr, roe, cap == null ? '' : cap, f.q || '',
+      statLabel(q), now]));
   });
   return out.join('\n');
 }
